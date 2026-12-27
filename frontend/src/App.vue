@@ -13,7 +13,8 @@ const navigation = [
 </script>
 
 <template>
-  <div class="workspace">
+  <RouterView v-if="route.meta.guestOnly" />
+  <div v-else-if="route.name" class="workspace">
     <aside class="sidebar">
       <RouterLink :to="{ name: 'interviews' }" class="brand" aria-label="回声 · 我的面试">
         <span class="brand-mark" aria-hidden="true">

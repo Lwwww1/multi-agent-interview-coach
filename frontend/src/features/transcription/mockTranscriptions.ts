@@ -1,4 +1,5 @@
 import { onMounted, onUnmounted, ref } from 'vue'
+import { mockAccountStorageKey } from '../auth/mockAuth'
 import type { InterviewListItem } from '../interviews/interviews'
 
 export interface RealInterviewInput {
@@ -21,7 +22,7 @@ export const segmentCount = 5
 const queueTime = 800
 const segmentTime = 1400
 const mergeTime = 800
-const storageKey = 'echo.mock-transcriptions.v1'
+const storageKey = mockAccountStorageKey('echo.mock-transcriptions.v1')
 
 function sampleSessions(): TranscriptionSession[] {
   const now = Date.now()
