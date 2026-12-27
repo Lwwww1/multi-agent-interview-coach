@@ -2,6 +2,7 @@
 import { DocumentAdd, Files, Headset, UploadFilled } from '@element-plus/icons-vue'
 import { ElButton, ElDialog } from 'element-plus'
 import { ref, watch } from 'vue'
+import { mockJobs, mockResumes } from '../interviews/mockMaterials'
 import { inspectInterviewMedia } from './media'
 import type { RealInterviewInput } from './mockTranscriptions'
 
@@ -17,8 +18,8 @@ const resumeError = ref('')
 const resume = ref('')
 const job = ref('')
 const choosingResume = ref(false)
-const savedResumes = ['Java 后端开发简历', '前端开发简历']
-const jobs = ['Java 后端开发', '前端开发']
+const savedResumes = mockResumes.map(item => item.title)
+const jobs = mockJobs
 let inspection: AbortController | undefined
 
 function cancelInspection() {
