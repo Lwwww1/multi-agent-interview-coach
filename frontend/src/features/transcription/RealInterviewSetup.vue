@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { DocumentAdd, Files, Headset, UploadFilled } from '@element-plus/icons-vue'
 import { ElButton, ElDialog } from 'element-plus'
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { mockJobs, mockResumes } from '../interviews/mockMaterials'
 import { inspectInterviewMedia } from './media'
 import type { RealInterviewInput } from './mockTranscriptions'
@@ -18,7 +18,7 @@ const resumeError = ref('')
 const resume = ref('')
 const job = ref('')
 const choosingResume = ref(false)
-const savedResumes = mockResumes.map(item => item.title)
+const savedResumes = computed(() => mockResumes.value.map(item => item.title))
 const jobs = mockJobs
 let inspection: AbortController | undefined
 
@@ -185,6 +185,7 @@ function submit() {
             <button type="button" @click="useSavedResume(name)">{{ name }}</button>
           </li>
         </ul>
+        <p v-if="choosingResume && !savedResumes.length" class="resume-empty">暂无已保存的简历，可以上传新简历或仅使用音视频。</p>
         <p v-if="resumeError" class="form-error" role="alert">{{ resumeError }}</p>
       </section>
 
@@ -245,6 +246,7 @@ function submit() {
 .resume-options small { display: block; color: var(--muted); }
 .saved-resumes { display: grid; gap: 5px; list-style: none; padding: 0; margin: 6px 0 0; }
 .saved-resumes button { width: 100%; padding: 7px 10px; }
+.resume-empty { color: var(--muted); font-size: 13px; }
 .job-field label { display: block; margin-bottom: 7px; font-weight: 650; }
 .job-field select { width: 100%; padding: 8px 10px; }
 
