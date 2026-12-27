@@ -14,7 +14,7 @@ h2 { margin: 0; font-size: 19px; }
 .evidence-link:hover { text-decoration: underline; }
 .report-side { display: grid; gap: 14px; }
 .dimension-list { padding: 0; list-style: none; margin: 9px 0 12px; }
-.dimension-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) 32px; align-items: center; gap: 7px; border-bottom: 1px solid var(--line); padding: 10px 0; font-size: 12px; }
+.dimension-list li { display: grid; grid-template-columns: 5em minmax(0, 1fr) 32px; align-items: center; gap: 7px; border-bottom: 1px solid var(--line); padding: 10px 0; font-size: 12px; }
 .dimension-list strong { text-align: right; }
 .unscored { color: var(--muted); }
 .session-details summary { cursor: pointer; font-weight: 650; }
