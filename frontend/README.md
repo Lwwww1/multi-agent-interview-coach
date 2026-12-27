@@ -1,0 +1,20 @@
+# 回声前端
+
+使用 Vue 3、TypeScript、Element Plus 和 Vite。当前可以浏览、筛选和搜索示例面试记录，分页查看，并打开场次摘要。示例数据在面试记录模块内维护。
+
+## 本地运行
+
+在 `frontend` 目录使用 Node.js 22.12+（22.x）或 Node.js 24。
+
+```sh
+npm ci
+npm run dev
+```
+
+`npm run build` 执行类型检查并构建到 `dist`。
+
+## Vercel 预览
+
+将 GitHub 仓库导入 Vercel 后，将 Root Directory 设为 `frontend`、Framework Preset 设为 Vite，并将生产分支设为 `main`。功能分支由 Git 集成生成 Preview Deployment，链接出现在对应 PR。
+
+每个 PR 交付一个功能或可验证的小流程。并行 PR 从最新的 `main` 独立创建，每个分支能单独构建和预览。依赖尚未合并的公共代码时，先合并公共代码，再从更新后的 `main` 开发。
