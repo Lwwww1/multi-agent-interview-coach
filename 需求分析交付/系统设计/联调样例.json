@@ -1,11 +1,10 @@
 {
-  "description": "局部联调样例。真实报告只截取一个维度的一条评价，模拟会话展示前三轮。",
+  "description": "独立联调样例。真实报告仅摘录相关评价明细。模拟会话展示前三轮。画像四场另用独立数据。",
   "real": {
     "segments": [
       {
         "id": "S1",
         "sessionId": "I07",
-        "version": 2,
         "sourceId": "A1",
         "mediaId": "M1",
         "speakerId": null,
@@ -14,12 +13,12 @@
         "startMs": 0,
         "endMs": 2400,
         "originalText": "怎样降低查询延迟？",
-        "text": "怎样降低查询延迟？"
+        "text": "怎样降低查询延迟？",
+        "usage": "QA"
       },
       {
         "id": "S2",
         "sessionId": "I07",
-        "version": 2,
         "sourceId": "A2",
         "mediaId": "M1",
         "speakerId": null,
@@ -28,12 +27,12 @@
         "startMs": 2500,
         "endMs": 4200,
         "originalText": "我增加了缓存。",
-        "text": "我增加了缓存。"
+        "text": "我增加了缓存。",
+        "usage": "QA"
       },
       {
         "id": "S3",
         "sessionId": "I07",
-        "version": 2,
         "sourceId": "A3",
         "mediaId": "M1",
         "speakerId": null,
@@ -42,12 +41,12 @@
         "startMs": 4300,
         "endMs": 6100,
         "originalText": "上线后查得快了很多。",
-        "text": "上线后查得快了很多。"
+        "text": "上线后查得快了很多。",
+        "usage": "QA"
       },
       {
         "id": "S4",
         "sessionId": "I07",
-        "version": 2,
         "sourceId": "A4",
         "mediaId": "M1",
         "speakerId": null,
@@ -56,12 +55,12 @@
         "startMs": 6400,
         "endMs": 9000,
         "originalText": "数据更新后怎么处理缓存？",
-        "text": "数据更新后怎么处理缓存？"
+        "text": "数据更新后怎么处理缓存？",
+        "usage": "QA"
       },
       {
         "id": "S5",
         "sessionId": "I07",
-        "version": 2,
         "sourceId": "A5",
         "mediaId": "M1",
         "speakerId": null,
@@ -70,14 +69,14 @@
         "startMs": 9200,
         "endMs": 11000,
         "originalText": "先写数据库，再删除缓存。",
-        "text": "先写数据库，再删除缓存。"
+        "text": "先写数据库，再删除缓存。",
+        "usage": "QA"
       }
     ],
     "qas": [
       {
         "id": "Q01",
         "sessionId": "I07",
-        "version": 2,
         "turnId": null,
         "parentQaId": null,
         "question": "怎样降低查询延迟？",
@@ -101,12 +100,12 @@
         ],
         "topicIds": [
           "CACHE"
-        ]
+        ],
+        "difficulty": "MID"
       },
       {
         "id": "Q02",
         "sessionId": "I07",
-        "version": 2,
         "turnId": null,
         "parentQaId": "Q01",
         "question": "数据更新后怎么处理缓存？",
@@ -125,13 +124,13 @@
         ],
         "topicIds": [
           "CACHE_UPDATE"
-        ]
+        ],
+        "difficulty": "MID"
       }
     ],
     "report": {
       "runId": "R2",
       "sessionId": "I07",
-      "inputVersion": 2,
       "purpose": "FORMAL",
       "mode": "FULL",
       "executionStatus": "SUCCEEDED",
@@ -155,22 +154,82 @@
               "endMs": 6100,
               "verified": true
             }
+          ],
+          "issueCode": "NO_MEASUREMENT"
+        },
+        {
+          "qaId": "Q02",
+          "dimension": "RELEVANCE",
+          "score": 4,
+          "conclusion": "明确说明了数据库和缓存的更新顺序。",
+          "suggestion": "补充删除失败时的处理。",
+          "issueCode": null,
+          "evidence": [
+            {
+              "id": "E2",
+              "qaId": "Q02",
+              "source": "REAL",
+              "segmentId": "S5",
+              "turnId": null,
+              "quote": "先写数据库，再删除缓存。",
+              "startMs": 9200,
+              "endMs": 11000,
+              "verified": true
+            }
           ]
         }
       ],
       "summary": [
         {
-          "dimension": "DEPTH",
-          "mean": 2.0,
+          "dimension": "RELEVANCE",
+          "mean": 4,
           "validCount": 1
+        },
+        {
+          "dimension": "STRUCTURE",
+          "mean": null,
+          "validCount": 0
+        },
+        {
+          "dimension": "DEPTH",
+          "mean": 2,
+          "validCount": 1
+        },
+        {
+          "dimension": "CLARITY",
+          "mean": null,
+          "validCount": 0
         },
         {
           "dimension": "JOB_FIT",
           "mean": null,
           "validCount": 0
         }
+      ],
+      "narrative": [
+        {
+          "text": "本场能说明缓存处理的步骤，但对优化收益的解释还不够具体。",
+          "evidenceIds": [
+            "E2",
+            "E1"
+          ]
+        },
+        {
+          "text": "回答数据更新问题时，你说清了先写数据库、再删除缓存的顺序。",
+          "evidenceIds": [
+            "E2"
+          ]
+        },
+        {
+          "text": "谈到提速时，只说“快了很多”。下次可补充同一负载下优化前后的查询耗时。",
+          "evidenceIds": [
+            "E1"
+          ]
+        }
       ]
-    }
+    },
+    "sessionId": "I07",
+    "state": "LOCKED"
   },
   "mock": {
     "id": "M07",
@@ -260,7 +319,6 @@
     "type": "review.requested",
     "taskId": "TASK02",
     "sessionId": "I07",
-    "inputVersion": 2,
     "runId": "R2",
     "stage": "REVIEW"
   },
@@ -268,7 +326,7 @@
     {
       "case": "T17",
       "input": "将 S3 再挂到 Q02",
-      "expected": "拒绝同版重复归属"
+      "expected": "拒绝同场重复归属"
     },
     {
       "case": "T19",
@@ -282,8 +340,8 @@
     },
     {
       "case": "T20",
-      "input": "输入版本 1 的任务在版本 2 生效后才交回结果",
-      "expected": "R2 保持 ACTIVE，旧结果不得发布"
+      "input": "已锁定场次再次写入草稿",
+      "expected": "409 TRANSCRIPT_LOCKED，原输入不变"
     },
     {
       "case": "T21",
@@ -298,5 +356,106 @@
       "input": "speakerId 为空",
       "expected": "可采用人工角色并保留原时标"
     }
-  ]
+  ],
+  "submissionCases": [
+    {
+      "action": "缺回答提交",
+      "expected": "422 DRAFT"
+    },
+    {
+      "action": "确认提交",
+      "expected": "202 LOCKED TASK02 R2"
+    },
+    {
+      "action": "同请求重发",
+      "expected": "202 LOCKED TASK02 R2"
+    },
+    {
+      "action": "另一窗口写草稿",
+      "expected": "409 TRANSCRIPT_LOCKED"
+    },
+    {
+      "action": "评审失败后重试",
+      "expected": "沿用 TASK02、Q01、Q02 和各原始片段"
+    },
+    {
+      "action": "重复通知",
+      "expected": "R2 仅贡献一场"
+    }
+  ],
+  "profileCase": {
+    "topicId": "CACHE",
+    "dimension": "DEPTH",
+    "issueCode": "NO_MEASUREMENT",
+    "chronological": [
+      {
+        "sessionId": "P1",
+        "source": "REAL",
+        "questionCount": 2,
+        "issueCount": 2,
+        "level": "MID",
+        "evaluable": true
+      },
+      {
+        "sessionId": "P2",
+        "source": "REAL",
+        "questionCount": 1,
+        "issueCount": 1,
+        "level": "MID",
+        "evaluable": true
+      },
+      {
+        "sessionId": "P3",
+        "source": "MOCK",
+        "questionCount": 1,
+        "issueCount": 1,
+        "level": "MID",
+        "evaluable": true
+      },
+      {
+        "sessionId": "P4",
+        "source": "MOCK",
+        "questionCount": 1,
+        "issueCount": 0,
+        "level": "MID",
+        "evaluable": true
+      }
+    ],
+    "expected": {
+      "realSessions": 2,
+      "realQuestions": 3,
+      "issueSessions": 3,
+      "previous": 2,
+      "recent": 1,
+      "change": "出现频率下降",
+      "onlyMock": {
+        "realSessions": 2,
+        "realQuestions": 3,
+        "issues": []
+      }
+    },
+    "plan": {
+      "problemId": "P-CACHE-01",
+      "topicId": "CACHE",
+      "priority": 1,
+      "action": "用同负载前后耗时说明改进。",
+      "check": "是否交代负载条件、前后数值及测试依据？",
+      "evidenceIds": [
+        "P1-E1",
+        "P3-E1"
+      ]
+    },
+    "examples": [
+      {
+        "id": "P1-E1",
+        "sessionId": "P1",
+        "quote": "查询快了很多。"
+      },
+      {
+        "id": "P3-E1",
+        "sessionId": "P3",
+        "quote": "加缓存以后性能好了。"
+      }
+    ]
+  }
 }
