@@ -80,7 +80,11 @@ function formatDate(date: Date) {
 }
 
 function openDetails(interview: InterviewListItem) {
-  if (interview.status === 'draft' || interview.status === 'confirmed') {
+  if (interview.status === 'confirmed' || interview.status === 'complete') {
+    void router.push({ name: 'review', params: { sessionId: interview.id } })
+    return
+  }
+  if (interview.status === 'draft') {
     void router.push({ name: 'transcript', params: { sessionId: interview.id } })
     return
   }
@@ -99,7 +103,7 @@ function startTranscription(input: RealInterviewInput, mediaFile?: File) {
 
 function recordAction(interview: InterviewListItem) {
   if (interview.status === 'draft') return '去校订'
-  if (interview.status === 'confirmed') return '查看逐字稿'
+  if (interview.status === 'confirmed' || interview.status === 'complete') return '查看报告'
   return interview.transcriptionId ? '查看进度' : '查看场次'
 }
 

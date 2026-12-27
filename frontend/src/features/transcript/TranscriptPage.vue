@@ -4,15 +4,18 @@ import 'element-plus/es/components/button/style/css'
 import 'element-plus/es/components/dialog/style/css'
 import 'element-plus/es/components/input/style/css'
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import { mockInterviews } from '../interviews/mockInterviews'
 import { getLocalInterviewMedia, transcriptionProgress, transcriptionSessions } from '../transcription/mockTranscriptions'
 import TranscriptAudio from './TranscriptAudio.vue'
 import { formatTimestamp, getDraft, groupLines, saveDraft, speakerLabels, validationError, type Speaker, type TranscriptLine } from './draft'
 
 const props = defineProps<{ sessionId: string }>()
+const route = useRoute()
 const task = computed(() => transcriptionSessions.value.find(item => item.id === props.sessionId))
-const record = computed(() => mockInterviews.find(item => item.id === props.sessionId && item.status === 'draft'))
+const record = computed(() => mockInterviews.find(item =>
+  item.id === props.sessionId && item.kind === 'real' && (item.status === 'draft' || item.status === 'complete'),
+))
 const available = computed(() => !!record.value || !!(task.value && transcriptionProgress(task.value, Date.now()).stage === 'complete'))
 const title = computed(() => task.value?.title ?? record.value?.title)
 const file = computed(() => getLocalInterviewMedia(props.sessionId))
@@ -46,7 +49,7 @@ const adjustedLine = computed(() => lines.value.find(line => line.id === adjustI
 watch(() => props.sessionId, id => {
   const draft = getDraft(id, task.value?.duration)
   lines.value = draft.lines
-  locked.value = draft.locked
+  locked.value = draft.locked || record.value?.status === 'complete'
   undoStack.value = []
   redoStack.value = []
   activeLine.value = undefined
@@ -60,6 +63,13 @@ watch(() => props.sessionId, id => {
   confirming.value = false
   notice.value = ''
   error.value = ''
+}, { immediate: true })
+
+watch([() => props.sessionId, () => route.query.line], async () => {
+  const id = Number(route.query.line)
+  if (!locked.value || !lines.value.some(line => line.id === id)) return
+  await nextTick()
+  locate(id)
 }, { immediate: true })
 
 function changeLine(id: number, changes: Partial<Pick<TranscriptLine, 'text' | 'speaker' | 'startsGroup'>>) {
@@ -184,6 +194,9 @@ function persist(confirm: boolean) {
           <ElButton @click="persist(false)">保存校订</ElButton>
           <ElButton type="primary" @click="validate() && (confirming = true)">确认并评审</ElButton>
         </div>
+        <RouterLink v-else class="transcript-back" :to="{ name: 'review', params: { sessionId } }">
+          {{ route.query.from === 'review' ? '返回复盘报告' : '查看复盘报告' }}
+        </RouterLink>
       </header>
 
       <p v-if="notice" class="transcript-notice" role="status">{{ notice }}</p>
