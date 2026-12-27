@@ -6,10 +6,11 @@ import { inspectInterviewMedia } from './media'
 import type { RealInterviewInput } from './mockTranscriptions'
 
 const open = defineModel<boolean>({ required: true })
-const emit = defineEmits<{ submit: [input: RealInterviewInput] }>()
+const emit = defineEmits<{ submit: [input: RealInterviewInput, mediaFile?: File] }>()
 const mediaInput = ref<HTMLInputElement>()
 const resumeInput = ref<HTMLInputElement>()
 const media = ref<Pick<RealInterviewInput, 'title' | 'mediaName' | 'duration'>>()
+let selectedMediaFile: File | undefined
 const checkingMedia = ref(false)
 const mediaError = ref('')
 const resumeError = ref('')
@@ -30,6 +31,7 @@ watch(open, (visible) => {
   if (visible) return
   cancelInspection()
   media.value = undefined
+  selectedMediaFile = undefined
   mediaError.value = ''
   resumeError.value = ''
   resume.value = ''
@@ -48,6 +50,7 @@ async function selectMedia(file?: File) {
   try {
     const duration = await inspectInterviewMedia(file, controller.signal)
     if (inspection !== controller) return
+    selectedMediaFile = file
     media.value = {
       title: file.name.replace(/\.[^.]+$/, '') || file.name,
       mediaName: file.name,
@@ -71,6 +74,7 @@ function selectFromInput(event: Event) {
 function useSample() {
   cancelInspection()
   mediaError.value = ''
+  selectedMediaFile = undefined
   media.value = { title: '后端开发 · 项目面试', mediaName: '示例录音.wav', duration: 108 }
 }
 
@@ -105,7 +109,7 @@ function submit() {
     ...media.value,
     resume: resume.value || undefined,
     job: job.value || undefined,
-  })
+  }, selectedMediaFile)
   open.value = false
 }
 </script>

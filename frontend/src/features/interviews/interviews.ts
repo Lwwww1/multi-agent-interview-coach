@@ -1,6 +1,6 @@
 export type InterviewKind = 'real' | 'mock'
 
-export type InterviewStatus = 'in-progress' | 'draft' | 'complete' | 'transcribing' | 'failed'
+export type InterviewStatus = 'in-progress' | 'draft' | 'confirmed' | 'complete' | 'transcribing' | 'failed'
 
 export interface InterviewListItem {
   id: string
@@ -22,6 +22,7 @@ export const kindLabels: Record<InterviewKind, string> = {
 export const statusLabels: Record<InterviewStatus, string> = {
   'in-progress': '进行中',
   draft: '待校订',
+  confirmed: '已确认',
   complete: '已完成',
   transcribing: '转写中',
   failed: '转写失败',

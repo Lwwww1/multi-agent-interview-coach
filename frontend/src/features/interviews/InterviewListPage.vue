@@ -8,6 +8,7 @@ import 'element-plus/es/components/input/style/css'
 import 'element-plus/es/components/pagination/style/css'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { isTranscriptLocked } from '../transcript/draft'
 import RealInterviewSetup from '../transcription/RealInterviewSetup.vue'
 import {
   createTranscription,
@@ -42,7 +43,9 @@ const progress = latestMockInterview?.roundProgress
 const interviews = computed(() => [
   ...mockInterviews,
   ...transcriptionSessions.value.map((session) => toInterviewListItem(session, now.value)),
-].sort((first, second) => second.date.getTime() - first.date.getTime()))
+].map((interview): InterviewListItem => interview.status === 'draft' && isTranscriptLocked(interview.id)
+  ? { ...interview, status: 'confirmed' }
+  : interview).sort((first, second) => second.date.getTime() - first.date.getTime()))
 
 const filteredInterviews = computed(() => {
   const keyword = search.value.trim().toLocaleLowerCase()
@@ -77,6 +80,10 @@ function formatDate(date: Date) {
 }
 
 function openDetails(interview: InterviewListItem) {
+  if (interview.status === 'draft' || interview.status === 'confirmed') {
+    void router.push({ name: 'transcript', params: { sessionId: interview.id } })
+    return
+  }
   if (interview.transcriptionId) {
     void router.push({ name: 'transcription', params: { sessionId: interview.transcriptionId } })
     return
@@ -85,9 +92,15 @@ function openDetails(interview: InterviewListItem) {
   detailOpen.value = true
 }
 
-function startTranscription(input: RealInterviewInput) {
-  const sessionId = createTranscription(input)
+function startTranscription(input: RealInterviewInput, mediaFile?: File) {
+  const sessionId = createTranscription(input, mediaFile)
   void router.push({ name: 'transcription', params: { sessionId } })
+}
+
+function recordAction(interview: InterviewListItem) {
+  if (interview.status === 'draft') return '去校订'
+  if (interview.status === 'confirmed') return '查看逐字稿'
+  return interview.transcriptionId ? '查看进度' : '查看场次'
 }
 
 function clearFilters() {
@@ -179,10 +192,10 @@ function clearFilters() {
               <ElButton
                 link
                 type="primary"
-                :aria-label="`${interview.transcriptionId ? '查看进度' : '查看场次'} ${interview.title}`"
+                :aria-label="`${recordAction(interview)} ${interview.title}`"
                 @click="openDetails(interview)"
               >
-                {{ interview.transcriptionId ? '查看进度' : '查看场次' }}
+                {{ recordAction(interview) }}
                 <ArrowRight class="action-icon" aria-hidden="true" />
               </ElButton>
             </td>
