@@ -12,6 +12,9 @@ import { formatTimestamp, getDraft, groupLines, saveDraft, speakerLabels, valida
 
 const props = defineProps<{ sessionId: string }>()
 const route = useRoute()
+const returnQuery = computed(() => route.query.portrait === 'insights'
+  ? { from: 'insights', period: route.query.period, topic: route.query.topic, source: route.query.source }
+  : {})
 const task = computed(() => transcriptionSessions.value.find(item => item.id === props.sessionId))
 const record = computed(() => mockInterviews.find(item =>
   item.id === props.sessionId && item.kind === 'real' && (item.status === 'draft' || item.status === 'complete'),
@@ -194,7 +197,7 @@ function persist(confirm: boolean) {
           <ElButton @click="persist(false)">保存校订</ElButton>
           <ElButton type="primary" @click="validate() && (confirming = true)">确认并评审</ElButton>
         </div>
-        <RouterLink v-else class="transcript-back" :to="{ name: 'review', params: { sessionId } }">
+        <RouterLink v-else class="transcript-back" :to="{ name: 'review', params: { sessionId }, query: returnQuery }">
           {{ route.query.from === 'review' ? '返回复盘报告' : '查看复盘报告' }}
         </RouterLink>
       </header>

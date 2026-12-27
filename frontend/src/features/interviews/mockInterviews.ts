@@ -38,4 +38,11 @@ export const mockInterviews: InterviewListItem[] = [
     date: daysAgo(9),
     status: 'complete',
   },
+  {
+    id: 'service-real',
+    title: '平台研发 · 技术面试',
+    kind: 'real',
+    date: daysAgo(18),
+    status: 'complete',
+  },
 ]
