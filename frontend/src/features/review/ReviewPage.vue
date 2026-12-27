@@ -4,7 +4,7 @@ import 'element-plus/es/components/button/style/css'
 import 'element-plus/es/components/dialog/style/css'
 import 'element-plus/es/components/progress/style/css'
 import { computed, ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import { mockInterviews } from '../interviews/mockInterviews'
 import { simulationSessions, summarizeSimulation } from '../simulation/mockSimulation'
 import { getLocalInterviewMedia, transcriptionSessions } from '../transcription/mockTranscriptions'
@@ -20,6 +20,9 @@ interface Evidence {
 }
 
 const props = defineProps<{ sessionId: string }>()
+const route = useRoute()
+const fromInsights = computed(() => route.query.from === 'insights')
+const insightFilters = computed(() => ({ period: route.query.period, topic: route.query.topic, source: route.query.source }))
 const task = computed(() => transcriptionSessions.value.find(item => item.id === props.sessionId))
 const example = computed(() => mockInterviews.find(item => item.id === props.sessionId))
 const simulation = computed(() => simulationSessions.value.find(item => item.id === props.sessionId))
@@ -74,6 +77,13 @@ watch(() => props.sessionId, () => {
   selectedEvidence.value = undefined
 })
 
+watch([() => props.sessionId, () => route.query.evidence], () => {
+  if (!fromInsights.value || !available.value || typeof route.query.evidence !== 'string') return
+  const id = Number(route.query.evidence)
+  const item = evidence.value.find(candidate => (real.value ? candidate.lineId : candidate.turn) === id)
+  if (item) openEvidence(item)
+}, { immediate: true })
+
 function openEvidence(item: Evidence) {
   selectedEvidence.value = item
   evidenceOpen.value = true
@@ -82,10 +92,19 @@ function openEvidence(item: Evidence) {
 function evidenceLabel(item: Evidence) {
   return item.seconds === undefined ? `第 ${item.turn} 轮原答` : `原答 ${formatTimestamp(item.seconds)}`
 }
+
+function transcriptQuery(line?: number) {
+  return {
+    from: 'review',
+    line: line === undefined ? undefined : String(line),
+    ...(fromInsights.value ? { ...insightFilters.value, portrait: 'insights' } : {}),
+  }
+}
 </script>
 
 <template>
-  <RouterLink class="report-back" :to="{ name: 'interviews' }">‹ 返回我的面试</RouterLink>
+  <RouterLink v-if="fromInsights" class="report-back" :to="{ name: 'insights', query: insightFilters }">‹ 返回能力画像</RouterLink>
+  <RouterLink v-else class="report-back" :to="{ name: 'interviews' }">‹ 返回我的面试</RouterLink>
   <h1 v-if="!available">这场面试暂无复盘报告</h1>
   <template v-else>
     <header class="report-header">
@@ -93,7 +112,7 @@ function evidenceLabel(item: Evidence) {
         <h1>复盘报告</h1>
         <p>{{ real ? '真实面试' : '模拟面试' }} · {{ interviewName }} · {{ interviewDate }}</p>
       </div>
-      <RouterLink v-if="real" class="report-link" :to="{ name: 'transcript', params: { sessionId }, query: { from: 'review' } }">
+      <RouterLink v-if="real" class="report-link" :to="{ name: 'transcript', params: { sessionId }, query: transcriptQuery() }">
         查看逐字稿
       </RouterLink>
     </header>
@@ -172,7 +191,7 @@ function evidenceLabel(item: Evidence) {
       </div>
       <template #footer>
         <ElButton @click="evidenceOpen = false">关闭</ElButton>
-        <RouterLink v-if="selectedEvidence?.lineId" class="report-link" :to="{ name: 'transcript', params: { sessionId }, query: { from: 'review', line: String(selectedEvidence.lineId) } }">
+        <RouterLink v-if="selectedEvidence?.lineId" class="report-link" :to="{ name: 'transcript', params: { sessionId }, query: transcriptQuery(selectedEvidence.lineId) }">
           定位到逐字稿
         </RouterLink>
       </template>
