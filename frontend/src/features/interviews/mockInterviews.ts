@@ -8,15 +8,6 @@ function daysAgo(days: number) {
 
 export const mockInterviews: InterviewListItem[] = [
   {
-    id: 'java-mock',
-    title: 'Java 后端开发',
-    kind: 'mock',
-    resume: 'Java 后端开发简历',
-    date: daysAgo(0),
-    status: 'in-progress',
-    roundProgress: { answered: 3, planned: 10, topic: '项目表达' },
-  },
-  {
     id: 'commerce-real',
     title: '电商平台 · 技术一面',
     kind: 'real',

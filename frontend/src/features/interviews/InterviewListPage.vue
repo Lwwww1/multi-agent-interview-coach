@@ -8,6 +8,8 @@ import 'element-plus/es/components/input/style/css'
 import 'element-plus/es/components/pagination/style/css'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import MockInterviewSetup from '../simulation/MockInterviewSetup.vue'
+import { createSimulation, simulationListItem, simulationSessions, type SimulationSetup } from '../simulation/mockSimulation'
 import { isTranscriptLocked } from '../transcript/draft'
 import RealInterviewSetup from '../transcription/RealInterviewSetup.vue'
 import {
@@ -33,19 +35,21 @@ const filter = ref<InterviewFilter>('all')
 const search = ref('')
 const page = ref(1)
 const setupOpen = ref(false)
+const simulationSetupOpen = ref(false)
 const detailOpen = ref(false)
 const selectedInterview = ref<InterviewListItem>()
 const router = useRouter()
 const now = useTranscriptionClock()
 
-const latestMockInterview = mockInterviews.find((interview) => interview.status === 'in-progress')
-const progress = latestMockInterview?.roundProgress
 const interviews = computed(() => [
   ...mockInterviews,
+  ...simulationSessions.value.map(simulationListItem),
   ...transcriptionSessions.value.map((session) => toInterviewListItem(session, now.value)),
 ].map((interview): InterviewListItem => interview.status === 'draft' && isTranscriptLocked(interview.id)
   ? { ...interview, status: 'confirmed' }
   : interview).sort((first, second) => second.date.getTime() - first.date.getTime()))
+const latestMockInterview = computed(() => interviews.value.find(interview => interview.status === 'in-progress'))
+const progress = computed(() => latestMockInterview.value?.roundProgress)
 
 const filteredInterviews = computed(() => {
   const keyword = search.value.trim().toLocaleLowerCase()
@@ -88,6 +92,10 @@ function openDetails(interview: InterviewListItem) {
     void router.push({ name: 'transcript', params: { sessionId: interview.id } })
     return
   }
+  if (interview.simulationId) {
+    void router.push({ name: 'simulation', params: { sessionId: interview.simulationId } })
+    return
+  }
   if (interview.transcriptionId) {
     void router.push({ name: 'transcription', params: { sessionId: interview.transcriptionId } })
     return
@@ -101,9 +109,15 @@ function startTranscription(input: RealInterviewInput, mediaFile?: File) {
   void router.push({ name: 'transcription', params: { sessionId } })
 }
 
+function startMockInterview(input: SimulationSetup) {
+  const sessionId = createSimulation(input)
+  if (sessionId) void router.push({ name: 'simulation', params: { sessionId } })
+}
+
 function recordAction(interview: InterviewListItem) {
   if (interview.status === 'draft') return '去校订'
   if (interview.status === 'confirmed' || interview.status === 'complete') return '查看报告'
+  if (interview.simulationId) return interview.status === 'ended' ? '查看摘要' : '继续模拟'
   return interview.transcriptionId ? '查看进度' : '查看场次'
 }
 
@@ -119,7 +133,7 @@ function clearFilters() {
       <h1>我的面试</h1>
       <div class="page-actions" aria-label="新建面试">
         <ElButton :icon="Upload" @click="setupOpen = true">上传面试</ElButton>
-        <ElButton disabled type="primary" :icon="Plus">开始模拟</ElButton>
+        <ElButton type="primary" :icon="Plus" @click="simulationSetupOpen = true">开始模拟</ElButton>
       </div>
     </div>
 
@@ -130,7 +144,7 @@ function clearFilters() {
         <h2 id="latest-interview-title">{{ latestMockInterview.title }}</h2>
         <p class="hero-progress">已完成 {{ progress.answered }} / {{ progress.planned }} 轮 · {{ progress.topic }}</p>
         <ElButton type="primary" @click="openDetails(latestMockInterview)">
-          查看模拟进度 <ArrowRight class="action-icon" aria-hidden="true" />
+          继续模拟 <ArrowRight class="action-icon" aria-hidden="true" />
         </ElButton>
       </div>
     </section>
@@ -227,6 +241,7 @@ function clearFilters() {
     </section>
 
     <RealInterviewSetup v-model="setupOpen" @submit="startTranscription" />
+    <MockInterviewSetup v-model="simulationSetupOpen" @submit="startMockInterview" />
 
     <ElDialog v-model="detailOpen" title="场次摘要" width="min(92vw, 500px)" destroy-on-close>
       <div v-if="selectedInterview" class="interview-detail">
