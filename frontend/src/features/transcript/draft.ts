@@ -1,3 +1,5 @@
+import { mockAccountStorageKey } from '../auth/mockAuth'
+
 export type Speaker = 'interviewer' | 'candidate'
 
 export interface TranscriptLine {
@@ -39,7 +41,7 @@ function createLines(duration?: number): TranscriptLine[] {
 }
 
 function storageKey(id: string) {
-  return `echo.mock-transcript.v1.${id}`
+  return mockAccountStorageKey(`echo.mock-transcript.v1.${id}`)
 }
 
 function storedDraft(id: string): TranscriptDraft | undefined {

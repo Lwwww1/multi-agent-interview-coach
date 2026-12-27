@@ -1,4 +1,5 @@
 import { computed, ref } from 'vue'
+import { activeMockAccount, mockAccountStorageKey } from '../auth/mockAuth'
 
 export type MaterialKind = 'resumes' | 'jobs'
 
@@ -14,7 +15,7 @@ interface MockProfile {
   jobs: Material[]
 }
 
-const key = 'echo.mock-profile.v1'
+const key = mockAccountStorageKey('echo.mock-profile.v1')
 const example: MockProfile = {
   nickname: '体验用户',
   resumes: [
@@ -37,7 +38,7 @@ function restore(): MockProfile {
   } catch {
     // Keep mock materials available when browser storage is blocked.
   }
-  return example
+  return { ...example, nickname: activeMockAccount()?.name ?? example.nickname }
 }
 
 export const mockProfile = ref(restore())

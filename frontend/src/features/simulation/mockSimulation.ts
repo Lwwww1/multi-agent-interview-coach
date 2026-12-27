@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+import { mockAccountStorageKey } from '../auth/mockAuth'
 import type { InterviewListItem } from '../interviews/interviews'
 
 export interface SimulationSetup {
@@ -29,7 +30,7 @@ export interface SimulationSession extends SimulationSetup {
 export const minimumRounds = 5
 export const defaultRounds = 10
 export const minimumFollowUps = 2
-const key = 'echo.mock-simulation.v1'
+const key = mockAccountStorageKey('echo.mock-simulation.v1')
 
 const mainQuestions = [
   '请介绍你在项目中承担的任务，以及交付时如何判断它是否完成。',

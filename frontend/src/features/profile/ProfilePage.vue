@@ -3,6 +3,7 @@ import { ElButton, ElDialog } from 'element-plus'
 import 'element-plus/es/components/button/style/css'
 import 'element-plus/es/components/dialog/style/css'
 import { computed, onUnmounted, ref, watch } from 'vue'
+import { signOutMock } from '../auth/mockAuth'
 import { mockProfile, removeMaterial, saveMaterial, setNickname, type Material, type MaterialKind } from '../interviews/mockMaterials'
 
 const tab = ref<MaterialKind>('resumes')
@@ -13,6 +14,7 @@ const current = ref<Material>()
 const title = ref('')
 const summary = ref('')
 const error = ref('')
+const signOutError = ref('')
 const fileInput = ref<HTMLInputElement>()
 const pdfUrl = ref('')
 const loadingFile = ref(false)
@@ -99,10 +101,19 @@ function confirmRemoval() {
   if (current.value) removeMaterial(tab.value, current.value.id)
   modalOpen.value = false
 }
+
+function signOut() {
+  if (signOutMock()) window.location.assign('/login')
+  else signOutError.value = '当前浏览器无法更新演示登录状态。'
+}
 </script>
 
 <template>
-  <h1>个人资料</h1>
+  <header class="profile-page-heading">
+    <h1>个人资料</h1>
+    <ElButton @click="signOut">退出登录</ElButton>
+  </header>
+  <p v-if="signOutError" class="profile-error" role="alert">{{ signOutError }}</p>
   <div class="profile-grid">
     <section class="profile-panel nickname-panel">
       <div class="nickname">
@@ -172,7 +183,8 @@ function confirmRemoval() {
 </template>
 
 <style scoped>
-h1 { margin: 0 0 16px; font-size: 28px; }
+h1 { margin: 0; font-size: 28px; }
+.profile-page-heading { display: flex; align-items: center; justify-content: space-between; max-width: 960px; gap: 10px; margin-bottom: 16px; }
 h2, h3 { margin: 0; overflow-wrap: anywhere; }
 h2 { font-size: 19px; }
 h3 { font-size: 15px; }
