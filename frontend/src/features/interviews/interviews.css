@@ -81,7 +81,7 @@
 .status-pill::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .status-pill.in-progress, .status-pill.transcribing { color: #284ccf; background: #edf1ff; }
 .status-pill.draft { color: #895004; background: #fdf1dc; }
-.status-pill.complete { color: #067056; background: #e6f5ee; }
+.status-pill.complete, .status-pill.confirmed { color: #067056; background: #e6f5ee; }
 .status-pill.failed { color: #a82d36; background: #ffedf0; }
 .record-action :deep(.el-button) { min-height: 34px; }
 .record-table .empty-row td { padding: 36px 24px; text-align: center; }

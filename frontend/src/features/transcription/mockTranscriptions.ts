@@ -60,6 +60,11 @@ function restoreSessions(): TranscriptionSession[] {
 }
 
 export const transcriptionSessions = ref(restoreSessions())
+const localMedia = new Map<string, File>()
+
+export function getLocalInterviewMedia(id: string) {
+  return localMedia.get(id)
+}
 
 function saveSessions() {
   try {
@@ -69,9 +74,10 @@ function saveSessions() {
   }
 }
 
-export function createTranscription(input: RealInterviewInput) {
+export function createTranscription(input: RealInterviewInput, mediaFile?: File) {
   const now = Date.now()
   const id = crypto.randomUUID()
+  if (mediaFile) localMedia.set(id, mediaFile)
   transcriptionSessions.value.unshift({
     ...input,
     id,

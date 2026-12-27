@@ -85,6 +85,13 @@ function durationLabel(duration: number) {
         >
           重试转写
         </ElButton>
+        <RouterLink
+          v-if="progress.stage === 'complete'"
+          class="transcript-entry"
+          :to="{ name: 'transcript', params: { sessionId: session.id } }"
+        >
+          查看逐字稿
+        </RouterLink>
       </section>
 
       <section class="session-panel" aria-labelledby="session-heading">
@@ -119,6 +126,7 @@ h2 { margin: 0; font-size: 19px; }
 .progress-panel p:not(.failure-reason), .progress-meta, dt { color: var(--muted); font-size: 13px; }
 .progress-meta { display: flex; justify-content: space-between; gap: 8px; margin: 9px 0; }
 .progress-panel :deep(.el-button) { margin-top: 10px; }
+.transcript-entry { display: inline-block; margin-top: 10px; padding: 7px 13px; border-radius: 8px; color: white; background: var(--brand); font-size: 14px; }
 .session-panel dl { display: grid; gap: 10px; margin: 12px 0 0; }
 .session-panel dl div { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; }
 dd { margin: 0; font-size: 14px; text-align: right; overflow-wrap: anywhere; }
