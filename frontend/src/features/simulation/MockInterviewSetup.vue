@@ -14,7 +14,7 @@ const job = ref('')
 const rounds = ref<number | string>(defaultRounds)
 const error = ref('')
 const resume = computed(() => localResume.value || savedResume.value)
-const summary = computed(() => mockResumes.find(item => item.title === savedResume.value)?.summary)
+const summary = computed(() => mockResumes.value.find(item => item.title === savedResume.value)?.summary)
 
 watch(open, visible => {
   if (visible) return
@@ -76,6 +76,7 @@ function start() {
         </div>
         <p v-if="localResume" class="selected-resume">已选择 {{ localResume }} <ElButton link type="primary" @click="localResume = ''">清除</ElButton></p>
         <p v-else-if="summary" class="selected-resume">{{ summary }}</p>
+        <p v-else-if="!mockResumes.length" class="selected-resume">暂无已保存的简历，可以上传新简历。</p>
       </div>
       <div>
         <label for="mock-job">目标岗位 <small>选填</small></label>

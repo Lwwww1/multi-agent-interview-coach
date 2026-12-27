@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Collection, DataAnalysis, Files, InfoFilled, User } from '@element-plus/icons-vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
+import { mockProfile } from './features/interviews/mockMaterials'
 import { router } from './router'
 
 const route = useRoute()
@@ -37,8 +38,8 @@ const navigation = [
       </nav>
 
       <div class="sidebar-account">
-        <span class="account-avatar" aria-hidden="true">体</span>
-        <div><strong>体验用户</strong><span>演示账号</span></div>
+        <span class="account-avatar" aria-hidden="true">{{ Array.from(mockProfile.nickname)[0] }}</span>
+        <div><strong>{{ mockProfile.nickname }}</strong><span>演示账号</span></div>
       </div>
     </aside>
 
