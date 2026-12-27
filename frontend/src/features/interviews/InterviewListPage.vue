@@ -7,6 +7,15 @@ import 'element-plus/es/components/dialog/style/css'
 import 'element-plus/es/components/input/style/css'
 import 'element-plus/es/components/pagination/style/css'
 import { computed, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import RealInterviewSetup from '../transcription/RealInterviewSetup.vue'
+import {
+  createTranscription,
+  toInterviewListItem,
+  transcriptionSessions,
+  useTranscriptionClock,
+  type RealInterviewInput,
+} from '../transcription/mockTranscriptions'
 import heroArt from './hero-art.svg'
 import { kindLabels, statusLabels, type InterviewKind, type InterviewListItem } from './interviews'
 import { mockInterviews } from './mockInterviews'
@@ -22,14 +31,22 @@ const pageSize = 5
 const filter = ref<InterviewFilter>('all')
 const search = ref('')
 const page = ref(1)
+const setupOpen = ref(false)
 const detailOpen = ref(false)
 const selectedInterview = ref<InterviewListItem>()
+const router = useRouter()
+const now = useTranscriptionClock()
 
 const latestMockInterview = mockInterviews.find((interview) => interview.status === 'in-progress')
 const progress = latestMockInterview?.roundProgress
+const interviews = computed(() => [
+  ...mockInterviews,
+  ...transcriptionSessions.value.map((session) => toInterviewListItem(session, now.value)),
+].sort((first, second) => second.date.getTime() - first.date.getTime()))
+
 const filteredInterviews = computed(() => {
   const keyword = search.value.trim().toLocaleLowerCase()
-  return mockInterviews.filter((interview) =>
+  return interviews.value.filter((interview) =>
     (filter.value === 'all' || interview.kind === filter.value) &&
     interview.title.toLocaleLowerCase().includes(keyword),
   )
@@ -60,8 +77,17 @@ function formatDate(date: Date) {
 }
 
 function openDetails(interview: InterviewListItem) {
+  if (interview.transcriptionId) {
+    void router.push({ name: 'transcription', params: { sessionId: interview.transcriptionId } })
+    return
+  }
   selectedInterview.value = interview
   detailOpen.value = true
+}
+
+function startTranscription(input: RealInterviewInput) {
+  const sessionId = createTranscription(input)
+  void router.push({ name: 'transcription', params: { sessionId } })
 }
 
 function clearFilters() {
@@ -74,8 +100,8 @@ function clearFilters() {
   <ElConfigProvider :locale="zhCn">
     <div class="page-title">
       <h1>我的面试</h1>
-      <div class="page-actions" aria-label="新建面试（后续开放）">
-        <ElButton disabled :icon="Upload">上传面试</ElButton>
+      <div class="page-actions" aria-label="新建面试">
+        <ElButton :icon="Upload" @click="setupOpen = true">上传面试</ElButton>
         <ElButton disabled type="primary" :icon="Plus">开始模拟</ElButton>
       </div>
     </div>
@@ -94,7 +120,7 @@ function clearFilters() {
 
     <section class="interview-card" aria-labelledby="records-title">
       <div class="records-toolbar">
-        <h2 id="records-title">面试记录 <span>{{ mockInterviews.length }}</span></h2>
+        <h2 id="records-title">面试记录 <span>{{ interviews.length }}</span></h2>
         <div class="record-controls">
           <div class="record-filters" role="group" aria-label="面试类型">
             <button
@@ -153,10 +179,11 @@ function clearFilters() {
               <ElButton
                 link
                 type="primary"
-                :aria-label="`查看场次 ${interview.title}`"
+                :aria-label="`${interview.transcriptionId ? '查看进度' : '查看场次'} ${interview.title}`"
                 @click="openDetails(interview)"
               >
-                查看场次 <ArrowRight class="action-icon" aria-hidden="true" />
+                {{ interview.transcriptionId ? '查看进度' : '查看场次' }}
+                <ArrowRight class="action-icon" aria-hidden="true" />
               </ElButton>
             </td>
           </tr>
@@ -181,6 +208,8 @@ function clearFilters() {
         />
       </footer>
     </section>
+
+    <RealInterviewSetup v-model="setupOpen" @submit="startTranscription" />
 
     <ElDialog v-model="detailOpen" title="场次摘要" width="min(92vw, 500px)" destroy-on-close>
       <div v-if="selectedInterview" class="interview-detail">

@@ -6,7 +6,7 @@ function daysAgo(days: number) {
   return date
 }
 
-export const mockInterviews = [
+export const mockInterviews: InterviewListItem[] = [
   {
     id: 'java-mock',
     title: 'Java 后端开发',
@@ -47,20 +47,4 @@ export const mockInterviews = [
     date: daysAgo(9),
     status: 'complete',
   },
-  {
-    id: 'intern-real',
-    title: '实习面试 · 技术一面',
-    kind: 'real',
-    date: daysAgo(11),
-    status: 'transcribing',
-    note: '已完成 2 / 5 个音频片段。',
-  },
-  {
-    id: 'platform-real',
-    title: '平台开发 · 电话面试',
-    kind: 'real',
-    date: daysAgo(13),
-    status: 'failed',
-    note: '示例录音中的一段音频无法解码。',
-  },
-] satisfies InterviewListItem[]
+]

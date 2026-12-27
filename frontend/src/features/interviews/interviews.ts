@@ -11,6 +11,7 @@ export interface InterviewListItem {
   status: InterviewStatus
   roundProgress?: { answered: number; planned: number; topic: string }
   note?: string
+  transcriptionId?: string
 }
 
 export const kindLabels: Record<InterviewKind, string> = {
