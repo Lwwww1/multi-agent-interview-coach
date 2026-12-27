@@ -1,0 +1,302 @@
+{
+  "description": "局部联调样例。真实报告只截取一个维度的一条评价，模拟会话展示前三轮。",
+  "real": {
+    "segments": [
+      {
+        "id": "S1",
+        "sessionId": "I07",
+        "version": 2,
+        "sourceId": "A1",
+        "mediaId": "M1",
+        "speakerId": null,
+        "role": "INTERVIEWER",
+        "roleSource": "MANUAL",
+        "startMs": 0,
+        "endMs": 2400,
+        "originalText": "怎样降低查询延迟？",
+        "text": "怎样降低查询延迟？"
+      },
+      {
+        "id": "S2",
+        "sessionId": "I07",
+        "version": 2,
+        "sourceId": "A2",
+        "mediaId": "M1",
+        "speakerId": null,
+        "role": "CANDIDATE",
+        "roleSource": "MANUAL",
+        "startMs": 2500,
+        "endMs": 4200,
+        "originalText": "我增加了缓存。",
+        "text": "我增加了缓存。"
+      },
+      {
+        "id": "S3",
+        "sessionId": "I07",
+        "version": 2,
+        "sourceId": "A3",
+        "mediaId": "M1",
+        "speakerId": null,
+        "role": "CANDIDATE",
+        "roleSource": "MANUAL",
+        "startMs": 4300,
+        "endMs": 6100,
+        "originalText": "上线后查得快了很多。",
+        "text": "上线后查得快了很多。"
+      },
+      {
+        "id": "S4",
+        "sessionId": "I07",
+        "version": 2,
+        "sourceId": "A4",
+        "mediaId": "M1",
+        "speakerId": null,
+        "role": "INTERVIEWER",
+        "roleSource": "MANUAL",
+        "startMs": 6400,
+        "endMs": 9000,
+        "originalText": "数据更新后怎么处理缓存？",
+        "text": "数据更新后怎么处理缓存？"
+      },
+      {
+        "id": "S5",
+        "sessionId": "I07",
+        "version": 2,
+        "sourceId": "A5",
+        "mediaId": "M1",
+        "speakerId": null,
+        "role": "CANDIDATE",
+        "roleSource": "MANUAL",
+        "startMs": 9200,
+        "endMs": 11000,
+        "originalText": "先写数据库，再删除缓存。",
+        "text": "先写数据库，再删除缓存。"
+      }
+    ],
+    "qas": [
+      {
+        "id": "Q01",
+        "sessionId": "I07",
+        "version": 2,
+        "turnId": null,
+        "parentQaId": null,
+        "question": "怎样降低查询延迟？",
+        "answer": "我增加了缓存。上线后查得快了很多。",
+        "segments": [
+          {
+            "segmentId": "S1",
+            "part": "QUESTION",
+            "order": 1
+          },
+          {
+            "segmentId": "S2",
+            "part": "ANSWER",
+            "order": 2
+          },
+          {
+            "segmentId": "S3",
+            "part": "ANSWER",
+            "order": 3
+          }
+        ],
+        "topicIds": [
+          "CACHE"
+        ]
+      },
+      {
+        "id": "Q02",
+        "sessionId": "I07",
+        "version": 2,
+        "turnId": null,
+        "parentQaId": "Q01",
+        "question": "数据更新后怎么处理缓存？",
+        "answer": "先写数据库，再删除缓存。",
+        "segments": [
+          {
+            "segmentId": "S4",
+            "part": "QUESTION",
+            "order": 1
+          },
+          {
+            "segmentId": "S5",
+            "part": "ANSWER",
+            "order": 2
+          }
+        ],
+        "topicIds": [
+          "CACHE_UPDATE"
+        ]
+      }
+    ],
+    "report": {
+      "runId": "R2",
+      "sessionId": "I07",
+      "inputVersion": 2,
+      "purpose": "FORMAL",
+      "mode": "FULL",
+      "executionStatus": "SUCCEEDED",
+      "reportStatus": "ACTIVE",
+      "items": [
+        {
+          "qaId": "Q01",
+          "dimension": "DEPTH",
+          "score": 2,
+          "conclusion": "未说明提速幅度",
+          "suggestion": "补充同等负载下优化前后的查询时间。",
+          "evidence": [
+            {
+              "id": "E1",
+              "qaId": "Q01",
+              "source": "REAL",
+              "segmentId": "S3",
+              "turnId": null,
+              "quote": "上线后查得快了很多。",
+              "startMs": 4300,
+              "endMs": 6100,
+              "verified": true
+            }
+          ]
+        }
+      ],
+      "summary": [
+        {
+          "dimension": "DEPTH",
+          "mean": 2.0,
+          "validCount": 1
+        },
+        {
+          "dimension": "JOB_FIT",
+          "mean": null,
+          "validCount": 0
+        }
+      ]
+    }
+  },
+  "mock": {
+    "id": "M07",
+    "mode": "FORMAL",
+    "resumeId": "CV01",
+    "jobId": null,
+    "plannedRounds": 10,
+    "status": "IN_PROGRESS",
+    "answeredCount": 3,
+    "followUpCount": 2,
+    "turns": [
+      {
+        "id": "T01",
+        "sessionId": "M07",
+        "roundNumber": 1,
+        "questionType": "MAIN",
+        "parentTurnId": null,
+        "question": "做了什么优化？",
+        "answer": "我增加了缓存。",
+        "answerQuality": "PARTIAL",
+        "difficulty": "MID",
+        "decisionAction": "FOLLOW_UP",
+        "reason": "尚未解释缓存更新。",
+        "effectiveFollowUp": false
+      },
+      {
+        "id": "T02",
+        "sessionId": "M07",
+        "roundNumber": 2,
+        "questionType": "FOLLOW_UP",
+        "parentTurnId": "T01",
+        "question": "使用缓存后怎样处理更新？",
+        "answer": "先写数据库，再删除缓存。",
+        "answerQuality": "PARTIAL",
+        "difficulty": "MID",
+        "decisionAction": "FOLLOW_UP",
+        "reason": "需要说明删除失败的补偿。",
+        "effectiveFollowUp": true
+      },
+      {
+        "id": "T03",
+        "sessionId": "M07",
+        "roundNumber": 3,
+        "questionType": "FOLLOW_UP",
+        "parentTurnId": "T02",
+        "question": "删除缓存失败怎么办？",
+        "answer": "写入重试队列。",
+        "answerQuality": "PARTIAL",
+        "difficulty": "MID",
+        "decisionAction": "NEXT",
+        "reason": "已达到本题连续追问上限。",
+        "effectiveFollowUp": true
+      }
+    ]
+  },
+  "aggregationCases": [
+    {
+      "scores": [
+        4,
+        5,
+        3
+      ],
+      "validCount": 3,
+      "mean": 4
+    },
+    {
+      "scores": [
+        2,
+        4,
+        null
+      ],
+      "validCount": 2,
+      "mean": 3
+    },
+    {
+      "scores": [
+        null,
+        null,
+        null
+      ],
+      "validCount": 0,
+      "mean": null
+    }
+  ],
+  "event": {
+    "eventId": "EV02",
+    "type": "review.requested",
+    "taskId": "TASK02",
+    "sessionId": "I07",
+    "inputVersion": 2,
+    "runId": "R2",
+    "stage": "REVIEW"
+  },
+  "negativeCases": [
+    {
+      "case": "T17",
+      "input": "将 S3 再挂到 Q02",
+      "expected": "拒绝同版重复归属"
+    },
+    {
+      "case": "T19",
+      "input": [
+        "缓存穿透问题",
+        "Cache Penetration",
+        "缓存击穿"
+      ],
+      "context": "Redis",
+      "expectedDistinctTopics": 2
+    },
+    {
+      "case": "T20",
+      "input": "输入版本 1 的任务在版本 2 生效后才交回结果",
+      "expected": "R2 保持 ACTIVE，旧结果不得发布"
+    },
+    {
+      "case": "T21",
+      "input": "重复提交 T03",
+      "expectedCounts": [
+        3,
+        2
+      ]
+    },
+    {
+      "case": "T22",
+      "input": "speakerId 为空",
+      "expected": "可采用人工角色并保留原时标"
+    }
+  ]
+}
