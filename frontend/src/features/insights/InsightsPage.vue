@@ -4,8 +4,7 @@ import 'element-plus/es/components/button/style/css'
 import 'element-plus/es/components/dialog/style/css'
 import { computed, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import MockInterviewSetup from '../simulation/MockInterviewSetup.vue'
-import { createSimulation, type SimulationSetup } from '../simulation/mockSimulation'
+import { createFocusedPractice } from '../simulation/mockSimulation'
 import { filterProfile, frequentTopics, recurringIssues, topics, type InterviewSource, type Topic } from './mockInsights'
 import TopicCounts from './TopicCounts.vue'
 
@@ -25,10 +24,9 @@ const topicDialog = ref(false)
 const selectedTopic = ref<Topic>()
 const issueDialog = ref(false)
 const selectedIssue = ref<string>()
-const setupOpen = ref(false)
-const training = ref('')
+const practiceError = ref('')
 const topicDetail = computed(() => frequency.value.find(item => item.name === selectedTopic.value))
-const issueDetail = computed(() => recurring.value.find(item => item.name === selectedIssue.value))
+const issueDetail = computed(() => recurring.value.find(item => item.id === selectedIssue.value))
 
 function changeFilter(key: 'period' | 'topic' | 'source', event: Event) {
   void router.replace({ query: { ...route.query, [key]: (event.target as HTMLSelectElement).value } })
@@ -39,22 +37,21 @@ function showTopic(name: Topic) {
   topicDialog.value = true
 }
 
-function showIssue(name: string) {
-  selectedIssue.value = name
+function showIssue(id: string) {
+  selectedIssue.value = id
+  practiceError.value = ''
   issueDialog.value = true
 }
 
 function practice() {
-  const issue = issueDetail.value
-  if (!issue) return
-  training.value = `${issue.topic} · ${issue.name}`
+  if (!issueDialog.value || !issueDetail.value) return
+  const sessionId = createFocusedPractice(issueDetail.value.id)
+  if (!sessionId) {
+    practiceError.value = '此问题暂不可练习，请刷新能力画像后重新选择。'
+    return
+  }
   issueDialog.value = false
-  setupOpen.value = true
-}
-
-function startPractice(input: SimulationSetup) {
-  const id = createSimulation(input)
-  if (id) void router.push({ name: 'simulation', params: { sessionId: id } })
+  void router.push({ name: 'simulation', params: { sessionId }, query: profileQuery.value })
 }
 </script>
 
@@ -113,8 +110,8 @@ function startPractice(input: SimulationSetup) {
         </header>
         <p v-if="!recurring.length" class="insight-empty">当前筛选下没有在两场及以上重复出现的问题。</p>
         <ul v-else class="insights-list recurring-list">
-          <li v-for="issue in recurring" :key="issue.name">
-            <button type="button" @click="showIssue(issue.name)">
+          <li v-for="issue in recurring" :key="issue.id">
+            <button type="button" @click="showIssue(issue.id)">
               <span><strong>{{ issue.name }}</strong><small>{{ issue.topic }} · {{ issue.dimension }}</small></span>
               <span class="issue-meta">{{ issue.occurrences.length }} 场<span v-if="issue.trend" class="issue-trend">{{ issue.trend }}</span></span>
             </button>
@@ -137,8 +134,8 @@ function startPractice(input: SimulationSetup) {
 
     <ElDialog v-model="issueDialog" :title="issueDetail?.name" width="min(94vw, 560px)" destroy-on-close>
       <template v-if="issueDetail">
-        <p>提到优化效果时，建议用同一负载下的优化前后数据解释差异。</p>
-        <p>练后复查时，核对回答是否说明测试条件、指标和前后对比。</p>
+        <p>{{ issueDetail.advice }}</p>
+        <p>练后复查时，{{ issueDetail.check }}</p>
         <ol class="detail-list">
           <li v-for="item in issueDetail.occurrences.slice(0, 2)" :key="item.session.id">
             <RouterLink :to="{ name: 'review', params: { sessionId: item.session.id }, query: { ...profileQuery, evidence: String(item.evidence) } }">
@@ -147,11 +144,12 @@ function startPractice(input: SimulationSetup) {
           </li>
         </ol>
       </template>
-      <template #footer>
+      <p v-else role="status">此问题已不在当前画像中，请重新选择。</p>
+      <p v-if="practiceError" role="alert">{{ practiceError }}</p>
+      <template v-if="issueDetail" #footer>
         <ElButton type="primary" @click="practice">针对这个问题练习</ElButton>
       </template>
     </ElDialog>
-    <MockInterviewSetup v-model="setupOpen" :topic="training" @submit="startPractice" />
   </section>
 </template>
 

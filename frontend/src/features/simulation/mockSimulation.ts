@@ -1,5 +1,6 @@
 import { ref } from 'vue'
-import { mockAccountStorageKey } from '../auth/mockAuth'
+import { activeMockAccount, mockAccountStorageKey } from '../auth/mockAuth'
+import { profileSessions, recurringIssues, type Topic } from '../insights/mockInsights'
 import type { InterviewListItem } from '../interviews/interviews'
 
 export interface SimulationSetup {
@@ -17,7 +18,22 @@ interface SimulationTurn {
   answer?: string
 }
 
-export interface SimulationSession extends SimulationSetup {
+interface FocusedPracticeSetup {
+  resume?: never
+  job?: never
+  rounds: number
+  topic: Topic
+  practice: {
+    problemId: string
+    check: string
+    questions: readonly [string, ...string[]]
+    followUps: readonly string[]
+  }
+}
+
+type SessionSetup = (SimulationSetup & { practice?: never }) | FocusedPracticeSetup
+
+export type SimulationSession = SessionSetup & {
   id: string
   title: string
   createdAt: number
@@ -98,15 +114,37 @@ export function summarizeSimulation(session: SimulationSession) {
 
 export function createSimulation(setup: SimulationSetup) {
   if (!setup.resume.trim() || !Number.isSafeInteger(setup.rounds) || setup.rounds < minimumRounds) return
-  const id = crypto.randomUUID()
   const area = setup.topic || setup.job
   const question = area
     ? `围绕「${area}」，请介绍你近期做过的一个项目、你的职责和实际交付。`
     : `请结合「${setup.resume}」，介绍一个项目、你负责的工作和最后的成果。`
+  const title = setup.job || `${setup.resume.replace(/简历(?:\.(?:pdf|txt))?$/i, '') || setup.resume} · 模拟面试`
+  return startSession(setup, title, question)
+}
+
+export function createFocusedPractice(problemId: string) {
+  if (!activeMockAccount()) return
+  const problem = recurringIssues(profileSessions, 'all', 'all').find(item => item.id === problemId)
+  if (!problem) return
+
+  return startSession({
+    rounds: defaultRounds,
+    topic: problem.topic,
+    practice: {
+      problemId: problem.id,
+      check: problem.check,
+      questions: [...problem.questions],
+      followUps: [...problem.followUps],
+    },
+  }, `${problem.name} · 针对性练习`, problem.questions[0])
+}
+
+function startSession(setup: SessionSetup, title: string, question: string) {
+  const id = crypto.randomUUID()
   simulationSessions.value.unshift({
     ...setup,
     id,
-    title: setup.job || `${setup.resume.replace(/简历(?:\.(?:pdf|txt))?$/i, '') || setup.resume} · 模拟面试`,
+    title,
     createdAt: Date.now(),
     turns: [{ number: 1, kind: 'main', question }],
     draftAnswer: '',
@@ -135,11 +173,11 @@ export function submitSimulationAnswer(id: string, number: number) {
   return true
 }
 
-function followUpFor(answer: string) {
+function followUpFor(answer: string, focusedPrompt?: string) {
   const detail = answer.replace(/\s+/g, ' ').slice(0, 24).replace(/[，。；、！？]$/, '')
-  const prompt = /[0-9]|数据|测试|验证/.test(answer)
+  const prompt = focusedPrompt ?? (/[0-9]|数据|测试|验证/.test(answer)
     ? '能解释一下这个结果是在什么条件下得到的吗？'
-    : '能举一个具体例子，并说说你怎样验证这个做法有效吗？'
+    : '能举一个具体例子，并说说你怎样验证这个做法有效吗？')
   return `你提到「${detail}」。${prompt}`
 }
 
@@ -153,11 +191,14 @@ export function generateNextTurn(id: string, retry = false) {
   } else {
     const mainCount = session.turns.filter(turn => turn.kind === 'main').length
     const follow = current.kind === 'main' && mainCount <= minimumFollowUps
+    const questions = session.practice?.questions ?? mainQuestions
     session.turns.push({
       number: current.number + 1,
       kind: follow ? 'follow-up' : 'main',
       parent: follow ? current.number : undefined,
-      question: follow ? followUpFor(current.answer) : mainQuestions[mainCount % mainQuestions.length],
+      question: follow
+        ? followUpFor(current.answer, session.practice?.followUps[mainCount - 1])
+        : questions[mainCount % questions.length],
     })
     session.nextQuestionFailed = false
   }

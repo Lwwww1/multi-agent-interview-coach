@@ -5,7 +5,6 @@ import { mockJobs, mockResumes } from '../interviews/mockMaterials'
 import { defaultRounds, minimumRounds, type SimulationSetup } from './mockSimulation'
 
 const open = defineModel<boolean>({ required: true })
-const props = defineProps<{ topic?: string }>()
 const emit = defineEmits<{ submit: [input: SimulationSetup] }>()
 const resumeInput = ref<HTMLInputElement>()
 const savedResume = ref('')
@@ -55,7 +54,7 @@ function start() {
     error.value = `模拟面试至少需要计划 ${minimumRounds} 轮。`
     return
   }
-  emit('submit', { resume: resume.value, job: job.value || undefined, rounds: planned, topic: props.topic || undefined })
+  emit('submit', { resume: resume.value, job: job.value || undefined, rounds: planned })
   open.value = false
 }
 </script>
@@ -63,7 +62,6 @@ function start() {
 <template>
   <ElDialog v-model="open" title="设置模拟面试" width="min(94vw, 540px)" align-center destroy-on-close>
     <form id="mock-interview-form" class="simulation-settings" novalidate @submit.prevent="start">
-      <p v-if="topic" class="selected-resume">训练重点 · {{ topic }}</p>
       <div>
         <label for="mock-resume">选择已有简历 <small>必选一份</small></label>
         <div class="resume-options">
