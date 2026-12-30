@@ -110,6 +110,10 @@ function finish() {
       </div>
       <p v-else-if="waitingForQuestion" class="question-status" role="status">正在准备下一题…</p>
       <form v-else class="answer-form" @submit.prevent="submit">
+        <details v-if="practice" :key="`${session.id}-${current?.number}`" class="practice-hint">
+          <summary>查看答题提示</summary>
+          <p>{{ practice.hint ?? practice.check }}</p>
+        </details>
         <label for="mock-answer">我的回答</label>
         <textarea id="mock-answer" v-model="draft" rows="4" placeholder="输入你的回答" @input="answerError = ''" />
         <p v-if="answerError" role="alert">{{ answerError }}</p>
@@ -146,6 +150,8 @@ h2 { margin: 0; font-size: 18px; }
 .turn p { margin: 4px 0 0; white-space: pre-wrap; }
 .answer-form, .question-status { display: grid; gap: 7px; padding: 13px 19px 17px; border-top: 1px solid var(--line); }
 .answer-form label { font-weight: 650; }
+.practice-hint summary { width: fit-content; color: var(--brand); cursor: pointer; }
+.answer-form .practice-hint p { margin-top: 5px; color: var(--muted); }
 .answer-form textarea { width: 100%; padding: 8px; resize: vertical; border: 1px solid var(--line); border-radius: 8px; background: white; font: inherit; color: var(--ink); }
 .answer-form p, .question-status p { margin: 0; color: #a82d36; font-size: 13px; }
 .answer-form :deep(.el-button), .question-status :deep(.el-button) { justify-self: end; }
