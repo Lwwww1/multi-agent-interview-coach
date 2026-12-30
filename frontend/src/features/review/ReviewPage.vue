@@ -26,12 +26,14 @@ const insightFilters = computed(() => ({ period: route.query.period, topic: rout
 const task = computed(() => transcriptionSessions.value.find(item => item.id === props.sessionId))
 const example = computed(() => mockInterviews.find(item => item.id === props.sessionId))
 const simulation = computed(() => simulationSessions.value.find(item => item.id === props.sessionId))
+const practice = computed(() => simulation.value?.practice)
 const simulationResult = computed(() => simulation.value && summarizeSimulation(simulation.value))
 const draft = computed(() => getDraft(props.sessionId, task.value?.duration))
 const available = computed(() => example.value?.status === 'complete'
   || (draft.value.locked && !!(task.value || example.value))
   || (!!simulation.value?.endedAt && !!simulationResult.value?.answered.length))
 const real = computed(() => !simulation.value && example.value?.kind !== 'mock')
+const interviewType = computed(() => real.value ? '真实面试' : practice.value ? '针对性练习' : '模拟面试')
 const interviewName = computed(() => task.value?.title ?? simulation.value?.title ?? example.value?.title)
 const interviewDate = computed(() => new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium' })
   .format(task.value?.createdAt ?? simulation.value?.createdAt ?? example.value?.date))
@@ -103,14 +105,14 @@ function transcriptQuery(line?: number) {
 </script>
 
 <template>
-  <RouterLink v-if="fromInsights" class="report-back" :to="{ name: 'insights', query: insightFilters }">‹ 返回能力画像</RouterLink>
+  <RouterLink v-if="fromInsights || practice" class="report-back" :to="{ name: 'insights', query: insightFilters }">‹ 返回能力画像</RouterLink>
   <RouterLink v-else class="report-back" :to="{ name: 'interviews' }">‹ 返回我的面试</RouterLink>
   <h1 v-if="!available">这场面试暂无复盘报告</h1>
   <template v-else>
     <header class="report-header">
       <div>
         <h1>复盘报告</h1>
-        <p>{{ real ? '真实面试' : '模拟面试' }} · {{ interviewName }} · {{ interviewDate }}</p>
+        <p><template v-if="!practice">{{ interviewType }} · </template>{{ interviewName }} · {{ interviewDate }}</p>
       </div>
       <RouterLink v-if="real" class="report-link" :to="{ name: 'transcript', params: { sessionId }, query: transcriptQuery() }">
         查看逐字稿
@@ -141,6 +143,12 @@ function transcriptQuery(line?: number) {
           </p>
           <p>下次练习时，可以任选一段项目经历，先用一分钟讲清楚自己的任务和结果，再准备一条技术取舍与一条可复查的验证数据。</p>
         </template>
+        <template v-else-if="practice">
+          <p>本场针对性练习已归档 {{ mockTraining.answered }} 轮回答。{{ practice.check }}</p>
+          <p>
+            <button v-for="item in evidence" :key="item.turn" type="button" class="evidence-link" @click="openEvidence(item)">{{ evidenceLabel(item) }}</button>
+          </p>
+        </template>
         <template v-else-if="simulation">
           <p>本场文字模拟已归档 {{ mockTraining.answered }} 轮回答，其中 {{ mockTraining.followUps }} 次有效追问。下面的示例建议用于回看作答过程。</p>
           <p>介绍项目时，可以先说清<strong>背景、个人职责和交付结果</strong>。接着用一个具体例子支撑结论。 <button v-if="evidence[0]" type="button" class="evidence-link" @click="openEvidence(evidence[0])">{{ evidenceLabel(evidence[0]) }}</button></p>
@@ -151,7 +159,7 @@ function transcriptQuery(line?: number) {
           <p>描述虚拟滚动方案时，可以补充列表规模、测量工具和优化前后的差值。 <button type="button" class="evidence-link" @click="openEvidence(simulatedTurns[0])">{{ evidenceLabel(simulatedTurns[0]) }}</button></p>
           <p>面对跨设备追问时，可以把设备、网络和数据规模分别作为测试条件，并说明目前已经验证了哪些组合。 <button type="button" class="evidence-link" @click="openEvidence(simulatedTurns[1])">{{ evidenceLabel(simulatedTurns[1]) }}</button></p>
         </template>
-        <footer>评分和评价使用 mock 数据。点击原答可以核对示例对话。</footer>
+        <footer>评分和评价使用 mock 数据。点击原答可以核对问答记录。</footer>
       </article>
 
       <div class="report-side">
@@ -171,7 +179,7 @@ function transcriptQuery(line?: number) {
         <details class="report-panel session-details">
           <summary>场次信息</summary>
           <dl>
-            <div><dt>面试类型</dt><dd>{{ real ? '真实面试' : '模拟面试' }}</dd></div>
+            <div><dt>面试类型</dt><dd>{{ interviewType }}</dd></div>
             <div><dt>关联简历</dt><dd>{{ task?.resume ?? simulation?.resume ?? example?.resume ?? '未关联' }}</dd></div>
             <div><dt>目标岗位</dt><dd>{{ job ?? '未指定' }}</dd></div>
             <div v-if="!real"><dt>训练完成情况</dt><dd>{{ mockTraining.qualified ? '已达标' : '未达标' }}（示例）</dd></div>

@@ -3,12 +3,21 @@ import { ElButton, ElDialog } from 'element-plus'
 import 'element-plus/es/components/button/style/css'
 import 'element-plus/es/components/dialog/style/css'
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { endSimulation, generateNextTurn, simulationSessions, submitSimulationAnswer, summarizeSimulation, updateAnswerDraft } from './mockSimulation'
 
 const props = defineProps<{ sessionId: string }>()
+const route = useRoute()
 const router = useRouter()
 const session = computed(() => simulationSessions.value.find(item => item.id === props.sessionId))
+const practice = computed(() => session.value?.practice)
+const mode = computed(() => practice.value ? '练习' : '模拟')
+const insightFilters = computed(() => ({ period: route.query.period, topic: route.query.topic, source: route.query.source }))
+const reportLink = computed(() => ({
+  name: 'review',
+  params: { sessionId: props.sessionId },
+  query: practice.value ? { ...insightFilters.value, from: 'insights' } : undefined,
+}))
 const current = computed(() => session.value?.turns.at(-1))
 const summary = computed(() => session.value && summarizeSimulation(session.value))
 const waitingForQuestion = computed(() => !!(session.value && !session.value.endedAt && current.value?.answer && !session.value.nextQuestionFailed))
@@ -46,7 +55,7 @@ function submit() {
 
 function openReport() {
   if (!summary.value?.answered.length) return
-  void router.push({ name: 'review', params: { sessionId: props.sessionId } })
+  void router.push(reportLink.value)
 }
 
 function finish() {
@@ -57,22 +66,24 @@ function finish() {
 </script>
 
 <template>
-  <RouterLink class="simulation-back" :to="{ name: 'interviews' }">‹ 返回我的面试</RouterLink>
+  <RouterLink v-if="practice && route.query.from === 'insights'" class="simulation-back" :to="{ name: 'insights', query: insightFilters }">‹ 返回能力画像</RouterLink>
+  <RouterLink v-else class="simulation-back" :to="{ name: 'interviews' }">‹ 返回我的面试</RouterLink>
   <h1 v-if="!session || !summary">找不到这场模拟面试</h1>
   <template v-else>
     <header class="simulation-header">
       <div>
         <h1>{{ session.title }}</h1>
-        <p>文字模拟 · {{ session.resume }}<template v-if="session.job"> · {{ session.job }}</template></p>
+        <p v-if="practice">训练重点 · {{ session.topic }}</p>
+        <p v-else>文字模拟 · {{ session.resume }}<template v-if="session.job"> · {{ session.job }}</template></p>
       </div>
-      <ElButton v-if="!session.endedAt" @click="confirmEnd = true">结束模拟</ElButton>
+      <ElButton v-if="!session.endedAt" @click="confirmEnd = true">结束{{ mode }}</ElButton>
     </header>
 
-    <section v-if="session.endedAt" class="simulation-panel ended-summary" aria-label="模拟结束摘要">
-      <h2>模拟已结束</h2>
+    <section v-if="session.endedAt" class="simulation-panel ended-summary" :aria-label="`${mode}结束摘要`">
+      <h2>{{ mode }}已结束</h2>
       <p>已答 {{ summary.answered.length }} / {{ session.rounds }} 轮 · {{ summary.followUps }} 次有效追问 · {{ summary.qualified ? '达到训练标准' : '未达到训练标准' }}</p>
       <p v-if="!summary.answered.length">本场无有效作答，未生成复盘报告。</p>
-      <RouterLink v-else class="simulation-primary" :to="{ name: 'review', params: { sessionId } }">查看复盘报告</RouterLink>
+      <RouterLink v-else class="simulation-primary" :to="reportLink">查看复盘报告</RouterLink>
     </section>
 
     <section v-else class="simulation-panel" aria-labelledby="conversation-heading">
@@ -106,7 +117,7 @@ function finish() {
       </form>
     </section>
 
-    <ElDialog v-model="confirmEnd" title="结束模拟面试" width="min(94vw, 470px)">
+    <ElDialog v-model="confirmEnd" :title="practice ? '结束针对性练习' : '结束模拟面试'" width="min(94vw, 470px)">
       <p>已回答 {{ summary.answered.length }} 轮。确认结束后，本场将停止接收作答。</p>
       <p v-if="!summary.answered.length">本场尚未作答，结束后不生成报告。</p>
       <template #footer>
