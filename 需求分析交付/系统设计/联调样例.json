@@ -1,5 +1,22 @@
 {
   "description": "独立联调样例。真实报告仅摘录相关评价明细。模拟会话展示前三轮。画像四场另用独立数据。",
+  "mockCreationCases": [
+    {"name":"普通模拟默认轮数","user":"U1","requestId":"00000000-0000-4000-8000-000000000101","input":{"resumeId":"CV01"},"expectedStatus":202,"sessionId":"M07","taskId":"TK-M07-1","plannedRounds":10},
+    {"name":"普通模拟选岗位与轮数","user":"U1","requestId":"00000000-0000-4000-8000-000000000102","input":{"resumeId":"CV01","jobId":"J01","plannedRounds":5},"expectedStatus":202,"sessionId":"M09","taskId":"TK-M09-1","plannedRounds":5},
+    {"name":"简历库为空时首次发起针对性练习","user":"U2","requestId":"00000000-0000-4000-8000-000000000104","input":{"problemId":"P-CACHE-01"},"setup":{"resumeCount":0,"problemState":"OWNED_ACTIVE"},"expectedStatus":202,"sessionId":"M08","taskId":"TK-M08-1","plannedRounds":10,"resumeId":null,"jobId":null},
+    {"name":"并发提交的另一请求在原场次提交后读取进度","user":"U2","requestId":"00000000-0000-4000-8000-000000000104","input":{"problemId":"P-CACHE-01"},"setup":{"problemState":"OWNED_ACTIVE","mockState":"GENERATING"},"expectedStatus":200,"sessionId":"M08","plannedRounds":10,"mockState":"GENERATING"},
+    {"name":"网络重发时首题已就绪且原问题已失效","user":"U2","requestId":"00000000-0000-4000-8000-000000000104","input":{"problemId":"P-CACHE-01","plannedRounds":10},"setup":{"problemState":"OWNED_EXPIRED","mockState":"WAITING_ANSWER"},"expectedStatus":200,"sessionId":"M08","plannedRounds":10,"mockState":"WAITING_ANSWER"},
+    {"name":"同号改问题","user":"U2","requestId":"00000000-0000-4000-8000-000000000104","input":{"problemId":"P-CACHE-02"},"expectedStatus":409,"code":"IDEMPOTENCY_CONFLICT"},
+    {"name":"同号切换普通模拟入口","user":"U2","requestId":"00000000-0000-4000-8000-000000000104","input":{"resumeId":"CV02"},"expectedStatus":409,"code":"IDEMPOTENCY_CONFLICT"},
+    {"name":"换号首次使用已失效的本人问题","user":"U2","requestId":"00000000-0000-4000-8000-000000000105","input":{"problemId":"P-CACHE-01"},"setup":{"problemState":"OWNED_EXPIRED"},"expectedStatus":422,"code":"PROBLEM_EXPIRED"},
+    {"name":"试图使用他人的问题且请求号与对方相同","user":"U3","requestId":"00000000-0000-4000-8000-000000000104","input":{"problemId":"P-CACHE-01"},"setup":{"problemState":"OTHER_USER"},"expectedStatus":403,"code":"FORBIDDEN"},
+    {"name":"同时传简历和问题","user":"U1","requestId":"00000000-0000-4000-8000-000000000106","input":{"resumeId":"CV01","problemId":"P-CACHE-01"},"expectedStatus":422,"code":"INVALID_MOCK_INPUT"},
+    {"name":"未传简历或问题","user":"U1","requestId":"00000000-0000-4000-8000-000000000107","input":{"plannedRounds":5},"expectedStatus":422,"code":"INVALID_MOCK_INPUT"},
+    {"name":"针对性练习夹带岗位","user":"U2","requestId":"00000000-0000-4000-8000-000000000108","input":{"problemId":"P-CACHE-01","jobId":"J01"},"expectedStatus":422,"code":"INVALID_MOCK_INPUT"},
+    {"name":"公开接口拒绝两轮","user":"U1","requestId":"00000000-0000-4000-8000-000000000109","input":{"resumeId":"CV01","plannedRounds":2},"expectedStatus":422,"code":"INVALID_ROUND_COUNT"},
+    {"name":"缺少创建请求号","user":"U1","input":{"resumeId":"CV01"},"expectedStatus":400},
+    {"name":"创建请求号格式错误","user":"U1","requestId":"not-a-uuid","input":{"resumeId":"CV01"},"expectedStatus":400}
+  ],
   "real": {
     "segments": [
       {
