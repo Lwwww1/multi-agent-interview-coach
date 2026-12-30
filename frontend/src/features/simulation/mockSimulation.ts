@@ -25,6 +25,7 @@ interface FocusedPracticeSetup {
   topic: Topic
   practice: {
     problemId: string
+    hint?: string
     check: string
     questions: readonly [string, ...string[]]
     followUps: readonly string[]
@@ -132,6 +133,7 @@ export function createFocusedPractice(problemId: string) {
     topic: problem.topic,
     practice: {
       problemId: problem.id,
+      hint: problem.hint,
       check: problem.check,
       questions: [...problem.questions],
       followUps: [...problem.followUps],

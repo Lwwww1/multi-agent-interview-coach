@@ -32,6 +32,7 @@ interface PracticeProblem {
   topic: Topic
   dimension: string
   advice: string
+  hint: string
   check: string
   questions: readonly [string, ...string[]]
   followUps: readonly string[]
@@ -43,6 +44,7 @@ const quantification: PracticeProblem = {
   topic: '性能优化',
   dimension: '技术深度',
   advice: '提到优化效果时，建议用同一负载下的优化前后数据解释差异。',
+  hint: '先列出必须保持一致的测试条件，再选一个能支撑结论的指标。说明怎么测，并用带单位的数据解释前后差异。如果缺少数据，可以先说明怎么补测。',
   check: '核对回答是否说明测试条件、指标和前后对比。',
   questions: [
     '选一次你做过的性能优化。在相同的测试负载下，优化前后分别测得什么结果？请说明指标和单位。',
