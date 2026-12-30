@@ -1,9 +1,20 @@
 {
   "description": "独立联调样例。真实报告仅摘录相关评价明细。模拟会话展示前三轮。画像四场另用独立数据。",
+  "creationCases": [
+    {"user":"U1","entry":"real","requestId":"00000000-0000-4000-8000-000000000001","input":{"mediaFingerprint":"file-a","resumeId":"CV1"},"expected":"CREATED","sessionId":"I01"},
+    {"user":"U1","entry":"real","requestId":"00000000-0000-4000-8000-000000000001","input":{"resumeId":"CV1","mediaFingerprint":"file-a"},"note":"首次响应丢失，简历后来停用","expected":"REUSED","sessionId":"I01"},
+    {"user":"U1","entry":"real","requestId":"00000000-0000-4000-8000-000000000001","input":{"mediaFingerprint":"file-b","resumeId":"CV1"},"expected":"409"},
+    {"user":"U1","entry":"real","requestId":"00000000-0000-4000-8000-000000000002","input":{"mediaFingerprint":"file-a"},"note":"主动再建一场","expected":"CREATED","sessionId":"I02"},
+    {"user":"U2","entry":"real","requestId":"00000000-0000-4000-8000-000000000001","input":{"mediaFingerprint":"file-a"},"expected":"CREATED","sessionId":"I03"},
+    {"user":"U1","entry":"mock","requestId":"00000000-0000-4000-8000-000000000001","input":{"resumeId":"CV2","plannedRounds":10},"expected":"409"},
+    {"user":"U1","entry":"mock","requestId":"00000000-0000-4000-8000-000000000003","input":{"resumeId":"CV2","plannedRounds":10},"expected":"CREATED","sessionId":"M01"},
+    {"user":"U1","entry":"mock","requestId":"00000000-0000-4000-8000-000000000003","input":{"resumeId":"CV2","plannedRounds":10},"note":"重复点击或并发提交中的第二次请求","expected":"REUSED","sessionId":"M01"},
+    {"user":"U1","entry":"mock","requestId":"00000000-0000-4000-8000-000000000003","input":{"resumeId":"CV2","plannedRounds":5},"expected":"409"}
+  ],
   "mockCreationCases": [
-    {"name":"普通模拟默认轮数","user":"U1","requestId":"00000000-0000-4000-8000-000000000101","input":{"resumeId":"CV01"},"expectedStatus":202,"sessionId":"M07","taskId":"TK-M07-1","plannedRounds":10},
-    {"name":"普通模拟选岗位与轮数","user":"U1","requestId":"00000000-0000-4000-8000-000000000102","input":{"resumeId":"CV01","jobId":"J01","plannedRounds":5},"expectedStatus":202,"sessionId":"M09","taskId":"TK-M09-1","plannedRounds":5},
-    {"name":"简历库为空时首次发起针对性练习","user":"U2","requestId":"00000000-0000-4000-8000-000000000104","input":{"problemId":"P-CACHE-01"},"setup":{"resumeCount":0,"problemState":"OWNED_ACTIVE"},"expectedStatus":202,"sessionId":"M08","taskId":"TK-M08-1","plannedRounds":10,"resumeId":null,"jobId":null},
+    {"name":"普通模拟默认轮数","user":"U1","requestId":"00000000-0000-4000-8000-000000000101","input":{"resumeId":"CV01"},"expectedStatus":202,"sessionId":"M07","mockState":"WAITING_ANSWER","plannedRounds":10},
+    {"name":"普通模拟选岗位与轮数","user":"U1","requestId":"00000000-0000-4000-8000-000000000102","input":{"resumeId":"CV01","jobId":"J01","plannedRounds":5},"expectedStatus":202,"sessionId":"M09","mockState":"WAITING_ANSWER","plannedRounds":5},
+    {"name":"简历库为空时首次发起针对性练习","user":"U2","requestId":"00000000-0000-4000-8000-000000000104","input":{"problemId":"P-CACHE-01"},"setup":{"resumeCount":0,"problemState":"OWNED_ACTIVE"},"expectedStatus":202,"sessionId":"M08","mockState":"WAITING_ANSWER","plannedRounds":10,"resumeId":null,"jobId":null},
     {"name":"并发提交的另一请求在原场次提交后读取进度","user":"U2","requestId":"00000000-0000-4000-8000-000000000104","input":{"problemId":"P-CACHE-01"},"setup":{"problemState":"OWNED_ACTIVE","mockState":"GENERATING"},"expectedStatus":200,"sessionId":"M08","plannedRounds":10,"mockState":"GENERATING"},
     {"name":"网络重发时首题已就绪且原问题已失效","user":"U2","requestId":"00000000-0000-4000-8000-000000000104","input":{"problemId":"P-CACHE-01","plannedRounds":10},"setup":{"problemState":"OWNED_EXPIRED","mockState":"WAITING_ANSWER"},"expectedStatus":200,"sessionId":"M08","plannedRounds":10,"mockState":"WAITING_ANSWER"},
     {"name":"同号改问题","user":"U2","requestId":"00000000-0000-4000-8000-000000000104","input":{"problemId":"P-CACHE-02"},"expectedStatus":409,"code":"IDEMPOTENCY_CONFLICT"},
@@ -157,8 +168,8 @@
           "qaId": "Q01",
           "dimension": "DEPTH",
           "score": 2,
-          "conclusion": "未说明提速幅度",
-          "suggestion": "补充同等负载下优化前后的查询时间。",
+          "conclusion": "说明了优化方向，但没有给出提速数据或验证方法",
+          "suggestion": "说明测试方法，并给出相同负载下优化前后的查询时间。",
           "evidence": [
             {
               "id": "E1",
@@ -172,7 +183,10 @@
               "verified": true
             }
           ],
-          "issueCode": "NO_MEASUREMENT"
+          "issues": [
+            {"issueCode": "NO_MEASUREMENT", "topicId": "CACHE"},
+            {"issueCode": "NO_VALIDATION_METHOD", "topicId": "CACHE"}
+          ]
         },
         {
           "qaId": "Q02",
@@ -180,7 +194,7 @@
           "score": 4,
           "conclusion": "明确说明了数据库和缓存的更新顺序。",
           "suggestion": "补充删除失败时的处理。",
-          "issueCode": null,
+          "issues": [],
           "evidence": [
             {
               "id": "E2",
@@ -400,6 +414,25 @@
       "expected": "R2 仅贡献一场"
     }
   ],
+  "multiIssueCase": {
+    "description": "三场独立的正式报告。以下为已核验的缓存优化评价摘要，问题编码已合并同义说法。",
+    "topicId": "CACHE",
+    "dimension": "DEPTH",
+    "items": [
+      {"sessionId":"A","qaId":"A1","score":2,"dimension":"DEPTH","issues":[{"issueCode":"NO_MEASUREMENT","topicId":"CACHE"},{"issueCode":"NO_VALIDATION_METHOD","topicId":"CACHE"}]},
+      {"sessionId":"A","qaId":"A2","score":4,"dimension":"DEPTH","issues":[{"issueCode":"NO_VALIDATION_METHOD","topicId":"CACHE"}]},
+      {"sessionId":"B","qaId":"B1","score":3,"dimension":"DEPTH","issues":[{"issueCode":"NO_MEASUREMENT","topicId":"CACHE"},{"issueCode":"NO_VALIDATION_METHOD","topicId":"CACHE"}]},
+      {"sessionId":"C","qaId":"C1","score":4,"dimension":"DEPTH","issues":[{"issueCode":"NO_VALIDATION_METHOD","topicId":"CACHE"}]}
+    ],
+    "expected": {
+      "firstSessionAverage": 3.00,
+      "firstSessionRecurringIssues": [],
+      "recurringIssues": [
+        {"issueCode":"NO_VALIDATION_METHOD","sessionCount":3,"answerCount":4},
+        {"issueCode":"NO_MEASUREMENT","sessionCount":2,"answerCount":2}
+      ]
+    }
+  },
   "profileCase": {
     "topicId": "CACHE",
     "dimension": "DEPTH",
@@ -475,4 +508,609 @@
       }
     ]
   }
+,
+  "if02Cases": [
+    {
+      "name": "首题超时后恢复",
+      "operations": [
+        {
+          "request": "POST /interviews/mock",
+          "status": 202,
+          "response": {
+            "sessionId": "M08",
+            "progress": {
+              "state": "GENERATION_FAILED",
+              "plannedRounds": 10,
+              "answeredRounds": 0,
+              "effectiveFollowUps": 0,
+              "qualified": null,
+              "topicName": "缓存设计"
+            }
+          }
+        },
+        {
+          "request": "GET /interviews/M08",
+          "status": 200,
+          "response": {
+            "sessionId": "M08",
+            "kind": "MOCK",
+            "title": "缓存设计 · 针对性练习",
+            "createdAt": "2026-12-30T01:00:00Z",
+            "status": "GENERATION_FAILED",
+            "resume": null,
+            "job": null,
+            "media": null,
+            "currentTaskId": null,
+            "formalRunId": null,
+            "activeReportRunId": null,
+            "transcriptState": null,
+            "simulation": {
+              "plan": {
+                "planId": "PL08",
+                "plannedRounds": 10,
+                "topicId": "CACHE",
+                "topicName": "缓存设计",
+                "problemId": "P-CACHE-01",
+                "target": "说明验证方法"
+              },
+              "progress": {
+                "state": "GENERATION_FAILED",
+                "plannedRounds": 10,
+                "answeredRounds": 0,
+                "effectiveFollowUps": 0,
+                "qualified": null,
+                "topicName": "缓存设计"
+              },
+              "currentTurn": null,
+              "turns": [],
+              "endedAt": null,
+              "reportPurpose": "FORMAL"
+            }
+          }
+        },
+        {
+          "request": "POST /interviews/M08/turns/retry",
+          "status": 200,
+          "body": {
+            "afterTurnId": null
+          },
+          "response": {
+            "sessionId": "M08",
+            "progress": {
+              "state": "WAITING_ANSWER",
+              "plannedRounds": 10,
+              "answeredRounds": 0,
+              "effectiveFollowUps": 0,
+              "qualified": null,
+              "topicName": "缓存设计"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "已答后超时，重复提交和出题重复请求",
+      "operations": [
+        {
+          "request": "POST /interviews/M07/turns",
+          "status": 200,
+          "body": {
+            "turnId": "T03",
+            "answer": "写入重试队列。"
+          },
+          "response": {
+            "sessionId": "M07",
+            "progress": {
+              "state": "GENERATION_FAILED",
+              "plannedRounds": 10,
+              "answeredRounds": 3,
+              "effectiveFollowUps": 2,
+              "qualified": null,
+              "topicName": null
+            },
+            "acceptedTurnId": "T03",
+            "finish": null
+          }
+        },
+        {
+          "request": "POST /interviews/M07/turns",
+          "status": 200,
+          "body": {
+            "turnId": "T03",
+            "answer": "写入重试队列。"
+          },
+          "response": {
+            "sessionId": "M07",
+            "progress": {
+              "state": "GENERATION_FAILED",
+              "plannedRounds": 10,
+              "answeredRounds": 3,
+              "effectiveFollowUps": 2,
+              "qualified": null,
+              "topicName": null
+            },
+            "acceptedTurnId": "T03",
+            "finish": null
+          }
+        },
+        {
+          "request": "POST /interviews/M07/turns",
+          "status": 409,
+          "body": {
+            "turnId": "T03",
+            "answer": "忽略失败。"
+          },
+          "response": "ANSWER_CONFLICT"
+        },
+        {
+          "request": "POST /interviews/M07/turns/retry",
+          "status": 202,
+          "body": {
+            "afterTurnId": "T03"
+          },
+          "response": {
+            "sessionId": "M07",
+            "progress": {
+              "state": "GENERATING",
+              "plannedRounds": 10,
+              "answeredRounds": 3,
+              "effectiveFollowUps": 2,
+              "qualified": null,
+              "topicName": null
+            }
+          }
+        },
+        {
+          "request": "POST /interviews/M07/turns/retry",
+          "status": 200,
+          "body": {
+            "afterTurnId": "T03"
+          },
+          "response": {
+            "sessionId": "M07",
+            "progress": {
+              "state": "WAITING_ANSWER",
+              "plannedRounds": 10,
+              "answeredRounds": 3,
+              "effectiveFollowUps": 2,
+              "qualified": null,
+              "topicName": null
+            }
+          }
+        },
+        {
+          "request": "POST /interviews/M07/turns/retry",
+          "status": 200,
+          "body": {
+            "afterTurnId": "T03"
+          },
+          "response": {
+            "sessionId": "M07",
+            "progress": {
+              "state": "WAITING_ANSWER",
+              "plannedRounds": 10,
+              "answeredRounds": 3,
+              "effectiveFollowUps": 2,
+              "qualified": null,
+              "topicName": null
+            }
+          }
+        },
+        {
+          "request": "POST /interviews/M07/turns/retry",
+          "status": 409,
+          "body": {
+            "afterTurnId": "T02"
+          },
+          "response": "QUESTION_POSITION_CHANGED"
+        }
+      ]
+    },
+    {
+      "name": "主动结束后迟到出题不能生效，重复结束复用评审",
+      "operations": [
+        {
+          "request": "POST /interviews/M07/finish",
+          "status": 202,
+          "response": {
+            "sessionId": "M07",
+            "state": "ENDED",
+            "answeredRounds": 3,
+            "effectiveFollowUps": 2,
+            "qualified": false,
+            "runId": "R03",
+            "taskId": "TK-REVIEW-M07"
+          }
+        },
+        {
+          "request": "POST /interviews/M07/turns/retry",
+          "status": 409,
+          "body": {
+            "afterTurnId": "T03"
+          },
+          "response": "MOCK_ENDED"
+        },
+        {
+          "request": "POST /interviews/M07/finish",
+          "status": 200,
+          "response": {
+            "sessionId": "M07",
+            "state": "ENDED",
+            "answeredRounds": 3,
+            "effectiveFollowUps": 2,
+            "qualified": false,
+            "runId": "R03",
+            "taskId": "TK-REVIEW-M07"
+          }
+        },
+        {
+          "request": "GET /reviews/R03/evidence/EV03",
+          "status": 200,
+          "response": {
+            "id": "EV03",
+            "runId": "R03",
+            "sessionId": "M07",
+            "qaId": "MQ03",
+            "question": "写入失败后如何恢复？",
+            "answer": "写入重试队列。",
+            "quote": "写入重试队列。",
+            "verified": true,
+            "source": "MOCK",
+            "segmentId": null,
+            "turnId": "T03",
+            "roundNumber": 3,
+            "mediaId": null,
+            "startMs": null,
+            "endMs": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "零答结束",
+      "operations": [
+        {
+          "request": "POST /interviews/M08/finish",
+          "status": 200,
+          "response": {
+            "sessionId": "M08",
+            "state": "ENDED",
+            "answeredRounds": 0,
+            "effectiveFollowUps": 0,
+            "qualified": false,
+            "runId": null,
+            "taskId": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "PDF 预览与手动录入",
+      "operations": [
+        {
+          "request": "POST /resume-parses",
+          "status": 200,
+          "response": {
+            "fileName": "sample.pdf",
+            "suggestedTitle": "sample",
+            "text": "课程管理系统开发与性能优化"
+          }
+        },
+        {
+          "request": "POST /resume-parses",
+          "status": 422,
+          "response": "PDF_NO_TEXT"
+        },
+        {
+          "request": "POST /resume-parses",
+          "status": 504,
+          "response": "PDF_PARSE_TIMEOUT"
+        }
+      ]
+    }
+  ],
+  "if03Cases": [
+    {
+      "request": "GET /interviews/I07/transcript",
+      "status": 200,
+      "response": {
+        "sessionId": "I07",
+        "state": "DRAFT",
+        "confirmedAt": null,
+        "segments": [
+          {
+            "id": "S1",
+            "sessionId": "I07",
+            "sourceId": "original-S1",
+            "mediaId": "MED7",
+            "startMs": 0,
+            "endMs": 2400,
+            "speakerId": "SP1",
+            "role": "INTERVIEWER",
+            "roleSource": "INFERRED",
+            "usage": "QA",
+            "originalText": "如何验证优化效果？",
+            "text": "如何验证优化效果？"
+          },
+          {
+            "id": "S3",
+            "sessionId": "I07",
+            "sourceId": "original-S3",
+            "mediaId": "MED7",
+            "startMs": 4300,
+            "endMs": 6100,
+            "speakerId": "SP2",
+            "role": "CANDIDATE",
+            "roleSource": "MANUAL",
+            "usage": "QA",
+            "originalText": "上线后查得快了很多。",
+            "text": "上线后查得快了很多。"
+          }
+        ],
+        "qas": [
+          {
+            "id": "Q01",
+            "sessionId": "I07",
+            "turnId": null,
+            "parentQaId": null,
+            "question": "如何验证优化效果？",
+            "answer": "上线后查得快了很多。",
+            "segments": [
+              {
+                "segmentId": "S1",
+                "order": 1,
+                "part": "QUESTION"
+              },
+              {
+                "segmentId": "S3",
+                "order": 2,
+                "part": "ANSWER"
+              }
+            ],
+            "topicIds": [
+              "performance"
+            ],
+            "difficulty": "MID"
+          }
+        ],
+        "unresolved": []
+      }
+    },
+    {
+      "request": "POST /interviews/I07/reviews",
+      "status": 422,
+      "response": {
+        "type": "about:blank",
+        "title": "请求未通过",
+        "status": 422,
+        "code": "TRANSCRIPT_INCOMPLETE",
+        "detail": "第 1 组问答还缺少可用的回答。",
+        "requestId": "req-01",
+        "violations": [
+          {
+            "field": "/draft/qas/0",
+            "code": "MISSING_ANSWER",
+            "message": "请补齐本组回答。",
+            "qaRef": "q1"
+          }
+        ]
+      }
+    },
+    {
+      "request": "POST /interviews/I07/reviews",
+      "status": 202,
+      "response": {
+        "sessionId": "I07",
+        "runId": "R2",
+        "taskId": "TASK02"
+      }
+    },
+    {
+      "request": "GET /interviews/I07/transcript",
+      "status": 200,
+      "response": {
+        "sessionId": "I07",
+        "state": "LOCKED",
+        "confirmedAt": "2026-12-30T01:30:00Z",
+        "segments": [
+          {
+            "id": "S1",
+            "sessionId": "I07",
+            "sourceId": "original-S1",
+            "mediaId": "MED7",
+            "startMs": 0,
+            "endMs": 2400,
+            "speakerId": "SP1",
+            "role": "INTERVIEWER",
+            "roleSource": "INFERRED",
+            "usage": "QA",
+            "originalText": "如何验证优化效果？",
+            "text": "如何验证优化效果？"
+          },
+          {
+            "id": "S3",
+            "sessionId": "I07",
+            "sourceId": "original-S3",
+            "mediaId": "MED7",
+            "startMs": 4300,
+            "endMs": 6100,
+            "speakerId": "SP2",
+            "role": "CANDIDATE",
+            "roleSource": "MANUAL",
+            "usage": "QA",
+            "originalText": "上线后查得快了很多。",
+            "text": "上线后查得快了很多。"
+          }
+        ],
+        "qas": [
+          {
+            "id": "Q01",
+            "sessionId": "I07",
+            "turnId": null,
+            "parentQaId": null,
+            "question": "如何验证优化效果？",
+            "answer": "上线后查得快了很多。",
+            "segments": [
+              {
+                "segmentId": "S1",
+                "order": 1,
+                "part": "QUESTION"
+              },
+              {
+                "segmentId": "S3",
+                "order": 2,
+                "part": "ANSWER"
+              }
+            ],
+            "topicIds": [
+              "performance"
+            ],
+            "difficulty": "MID"
+          }
+        ],
+        "unresolved": []
+      }
+    },
+    {
+      "request": "POST /interviews/I07/reviews",
+      "status": 202,
+      "response": {
+        "sessionId": "I07",
+        "runId": "R2",
+        "taskId": "TASK02"
+      }
+    },
+    {
+      "request": "PUT /interviews/I07/transcript",
+      "status": 409,
+      "response": {
+        "type": "about:blank",
+        "title": "逐字稿已锁定，仅可查看。",
+        "status": 409,
+        "code": "TRANSCRIPT_LOCKED",
+        "detail": "逐字稿已锁定，仅可查看。",
+        "requestId": "req-transcript_locked",
+        "violations": []
+      }
+    },
+    {
+      "request": "GET /interviews/I07/transcript",
+      "status": 403,
+      "response": {
+        "type": "about:blank",
+        "title": "无权读取此场次或证据。",
+        "status": 403,
+        "code": "FORBIDDEN",
+        "detail": "无权读取此场次或证据。",
+        "requestId": "req-forbidden",
+        "violations": []
+      }
+    },
+    {
+      "request": "GET /tasks/TASK02",
+      "status": 200,
+      "response": {
+        "taskId": "TASK02",
+        "type": "REVIEW",
+        "sessionId": "I07",
+        "runId": "R2",
+        "attempt": 1,
+        "progress": null,
+        "createdAt": "2026-12-30T01:30:00Z",
+        "updatedAt": "2026-12-30T01:32:00Z",
+        "status": "FAILED",
+        "stage": "EVALUATE",
+        "failure": {
+          "code": "REVIEW_TIMEOUT",
+          "message": "评审超时，请重试。",
+          "retryable": true,
+          "stage": "EVALUATE",
+          "failedSegments": []
+        },
+        "result": null
+      }
+    },
+    {
+      "request": "POST /tasks/TASK02/retry",
+      "status": 202,
+      "response": {
+        "taskId": "TASK02",
+        "type": "REVIEW",
+        "sessionId": "I07",
+        "runId": "R2",
+        "attempt": 1,
+        "progress": null,
+        "createdAt": "2026-12-30T01:30:00Z",
+        "updatedAt": "2026-12-30T01:32:00Z",
+        "status": "QUEUED",
+        "stage": "QUEUED",
+        "failure": null,
+        "result": null
+      }
+    },
+    {
+      "request": "GET /reviews/R2/evidence/E1",
+      "status": 200,
+      "response": {
+        "id": "E1",
+        "runId": "R2",
+        "sessionId": "I07",
+        "qaId": "Q01",
+        "source": "REAL",
+        "segmentId": "S3",
+        "turnId": null,
+        "question": "如何验证优化效果？",
+        "answer": "上线后查得快了很多。",
+        "quote": "上线后查得快了很多。",
+        "verified": true,
+        "mediaId": "MED7",
+        "mediaAvailable": false,
+        "startMs": 4300,
+        "endMs": 6100,
+        "contextSegments": [
+          {
+            "id": "S1",
+            "sessionId": "I07",
+            "sourceId": "original-S1",
+            "mediaId": "MED7",
+            "startMs": 0,
+            "endMs": 2400,
+            "speakerId": "SP1",
+            "role": "INTERVIEWER",
+            "roleSource": "INFERRED",
+            "usage": "QA",
+            "originalText": "如何验证优化效果？",
+            "text": "如何验证优化效果？"
+          },
+          {
+            "id": "S3",
+            "sessionId": "I07",
+            "sourceId": "original-S3",
+            "mediaId": "MED7",
+            "startMs": 4300,
+            "endMs": 6100,
+            "speakerId": "SP2",
+            "role": "CANDIDATE",
+            "roleSource": "MANUAL",
+            "usage": "QA",
+            "originalText": "上线后查得快了很多。",
+            "text": "上线后查得快了很多。"
+          }
+        ]
+      }
+    },
+    {
+      "request": "GET /media/MED7/content",
+      "status": 410,
+      "response": {
+        "type": "about:blank",
+        "title": "请求未通过",
+        "status": 410,
+        "code": "MEDIA_UNAVAILABLE",
+        "detail": "音轨不可用，仍可查看引用原文。",
+        "requestId": "req-01",
+        "violations": []
+      }
+    }
+  ]
 }
