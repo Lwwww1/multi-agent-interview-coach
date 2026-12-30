@@ -1,0 +1,683 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "回声 · IF-01 模拟创建 API",
+    "version": "1.5.1-draft",
+    "description": "普通模拟与针对性练习的创建契约。"
+  },
+  "servers": [
+    {
+      "url": "/api/v1",
+      "description": "同源 REST API"
+    }
+  ],
+  "security": [
+    {
+      "browserSession": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "模拟"
+    }
+  ],
+  "paths": {
+    "/interviews/mock": {
+      "post": {
+        "tags": [
+          "模拟"
+        ],
+        "operationId": "createMockInterview",
+        "summary": "创建普通模拟或针对性练习",
+        "description": "普通模拟提供本人有效的 resumeId，可选 jobId。针对性练习提供本人有效的 problemId，服务端核实历史依据并保存所选建议与证据引用，简历和岗位均为空。两种入口均可省略 plannedRounds，默认 10。正式环境最少 5 轮，2 轮由服务端开发配置单独开放。用户身份取自认证会话。按用户和 Idempotency-Key 比较规范化请求，比较内容包含创建入口和有效轮数，省略轮数等同于传 10。命中相同请求返回原场次当前进度，先于当前资料或问题的有效性检查。同号不同内容或换入口返回 409。并发同号仅创建一次，另一请求读取已保存场次后再比较。首次校验通过才登记场次、计划及首题任务。",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Csrf"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "本次创建的 UUID。主动新建时更换，请求重发时复用。缺失或格式无效返回 400。",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$"
+            },
+            "example": "00000000-0000-4000-8000-000000000004"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MockCreate"
+              },
+              "examples": {
+                "ordinary": {
+                  "summary": "用本人简历创建普通模拟，默认 10 轮",
+                  "value": {
+                    "resumeId": "CV01"
+                  }
+                },
+                "ordinaryWithJob": {
+                  "summary": "普通模拟指定岗位和轮数",
+                  "value": {
+                    "resumeId": "CV01",
+                    "jobId": "J01",
+                    "plannedRounds": 5
+                  }
+                },
+                "focused": {
+                  "summary": "从能力画像直接练习，本人简历库可以为空",
+                  "value": {
+                    "problemId": "P-CACHE-01"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "同一用户使用同一请求号重发相同请求，返回原模拟场次当前进度。原问题或资料后来失效也可以恢复原场次。Location 指向原场次详情。",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Location": {
+                "$ref": "#/components/headers/Location"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MockCreateReplay"
+                },
+                "example": {
+                  "sessionId": "M08",
+                  "progress": {
+                    "state": "WAITING_ANSWER",
+                    "plannedRounds": 10,
+                    "answeredRounds": 0,
+                    "effectiveFollowUps": 0,
+                    "qualified": null,
+                    "topicName": "缓存设计"
+                  }
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "首次创建普通模拟或针对性练习，首题等待生成。Location 指向场次详情。",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Location": {
+                "$ref": "#/components/headers/Location"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Acceptance"
+                },
+                "examples": {
+                  "ordinary": {
+                    "value": {
+                      "sessionId": "M07",
+                      "taskId": "TK-M07-1"
+                    }
+                  },
+                  "focused": {
+                    "value": {
+                      "sessionId": "M08",
+                      "taskId": "TK-M08-1"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "问题或资料属于其他用户，或 CSRF 校验失败。",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "禁止访问",
+                  "status": 403,
+                  "code": "FORBIDDEN",
+                  "detail": "无权使用所选问题。",
+                  "requestId": "req-mock-forbidden",
+                  "violations": []
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "同一用户使用同一请求号提交了不同的创建内容。",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "请求号冲突",
+                  "status": 409,
+                  "code": "IDEMPOTENCY_CONFLICT",
+                  "detail": "该请求号已用于不同的创建请求。主动新建请生成新的请求号。",
+                  "requestId": "req-mock-conflict",
+                  "violations": []
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "创建参数不合规、正式轮数不足，或本人问题已失效。拒绝后不登记场次或任务。",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "invalidInput": {
+                    "summary": "缺少依据、同时传入两种依据或练习夹带岗位",
+                    "value": {
+                      "type": "about:blank",
+                      "title": "创建参数无效",
+                      "status": 422,
+                      "code": "INVALID_MOCK_INPUT",
+                      "detail": "普通模拟请提供简历编号。针对性练习请提供问题编号，可指定轮数。",
+                      "requestId": "req-mock-invalid",
+                      "violations": []
+                    }
+                  },
+                  "expiredProblem": {
+                    "summary": "首次创建时发现本人问题已失效",
+                    "value": {
+                      "type": "about:blank",
+                      "title": "问题已失效",
+                      "status": 422,
+                      "code": "PROBLEM_EXPIRED",
+                      "detail": "所选问题已无法用于创建练习，请刷新能力画像后重新选择。",
+                      "requestId": "req-mock-expired",
+                      "violations": [
+                        {
+                          "field": "/problemId",
+                          "code": "PROBLEM_EXPIRED",
+                          "message": "请刷新能力画像后重新选择。"
+                        }
+                      ]
+                    }
+                  },
+                  "invalidRoundCount": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "请求未通过",
+                      "status": 422,
+                      "code": "INVALID_ROUND_COUNT",
+                      "detail": "正式模拟最少需要计划 5 轮。",
+                      "requestId": "req-mock-rounds",
+                      "violations": [
+                        {
+                          "field": "/plannedRounds",
+                          "code": "MIN_ROUNDS",
+                          "message": "请输入 5 轮或更多。"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "browserSession": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "SESSION",
+        "description": "同源、HttpOnly、Secure 会话 Cookie；写请求另传 CSRF 令牌"
+      }
+    },
+    "parameters": {
+      "Csrf": {
+        "name": "X-CSRF-Token",
+        "in": "header",
+        "required": true,
+        "description": "GET /auth/csrf 返回的当前会话令牌",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "headers": {
+      "Location": {
+        "description": "业务资源或任务查询的相对链接",
+        "schema": {
+          "type": "string",
+          "format": "uri-reference"
+        }
+      },
+      "RetryAfter": {
+        "description": "建议等待的秒数",
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "RequestId": {
+        "description": "本次请求跟踪标识，用于定位服务端日志",
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "请求格式或查询参数无效",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          }
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "未登录或会话已失效",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          }
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "未找到资源",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          }
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "TooManyRequests": {
+        "description": "请求频繁，请延后重试",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          },
+          "Retry-After": {
+            "$ref": "#/components/headers/RetryAfter"
+          }
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "Unexpected": {
+        "description": "内部暂时无法完成请求",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          }
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "ServiceUnavailable": {
+        "description": "相关服务暂时不可用",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          },
+          "Retry-After": {
+            "$ref": "#/components/headers/RetryAfter"
+          }
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "FieldViolation": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "description": "JSON Pointer 或表单字段名"
+          },
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "segmentId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "服务端生成的不透明标识",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "qaRef": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "服务端生成的不透明标识",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "field",
+          "code",
+          "message"
+        ],
+        "additionalProperties": false
+      },
+      "Problem": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "问题类型 URI",
+            "format": "uri-reference"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "minimum": 400
+          },
+          "code": {
+            "type": "string",
+            "description": "稳定的应用错误码"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string",
+            "description": "本次请求路径或错误实例 URI",
+            "format": "uri-reference"
+          },
+          "requestId": {
+            "type": "string",
+            "description": "服务端生成的不透明标识",
+            "minLength": 1
+          },
+          "violations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldViolation"
+            }
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code",
+          "detail",
+          "requestId",
+          "violations"
+        ],
+        "additionalProperties": false
+      },
+      "Acceptance": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "description": "服务端生成的不透明标识",
+            "minLength": 1
+          },
+          "taskId": {
+            "type": "string",
+            "description": "服务端生成的不透明标识",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "sessionId",
+          "taskId"
+        ],
+        "additionalProperties": false
+      },
+      "MockState": {
+        "type": "string",
+        "enum": [
+          "GENERATING",
+          "WAITING_ANSWER",
+          "GENERATION_FAILED",
+          "ENDED"
+        ]
+      },
+      "MockProgress": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/MockState"
+          },
+          "plannedRounds": {
+            "type": "integer",
+            "minimum": 2,
+            "description": "正式场次至少 5 轮，开发配置下可为 2 轮"
+          },
+          "answeredRounds": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "effectiveFollowUps": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "qualified": {
+            "anyOf": [
+              {
+                "type": "boolean",
+                "description": "尚未结束时为 null"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "topicName": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "有定向计划时显示规范话题"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "state",
+          "plannedRounds",
+          "answeredRounds",
+          "effectiveFollowUps",
+          "qualified",
+          "topicName"
+        ],
+        "additionalProperties": false
+      },
+      "MockCreate": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/OrdinaryMockCreate"
+          },
+          {
+            "$ref": "#/components/schemas/FocusedPracticeCreate"
+          }
+        ]
+      },
+      "OrdinaryMockCreate": {
+        "description": "普通模拟。根据本人简历和选填岗位出题。",
+        "type": "object",
+        "properties": {
+          "resumeId": {
+            "type": "string",
+            "description": "服务端生成的不透明标识",
+            "minLength": 1
+          },
+          "jobId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "服务端生成的不透明标识",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "plannedRounds": {
+            "$ref": "#/components/schemas/PlannedRounds"
+          }
+        },
+        "required": [
+          "resumeId"
+        ],
+        "additionalProperties": false
+      },
+      "FocusedPracticeCreate": {
+        "description": "针对性练习。根据本人仍有效的反复问题与相关历史依据出题。适用于空简历库。",
+        "type": "object",
+        "properties": {
+          "problemId": {
+            "type": "string",
+            "description": "本人能力画像中的反复问题编号",
+            "minLength": 1
+          },
+          "plannedRounds": {
+            "$ref": "#/components/schemas/PlannedRounds"
+          }
+        },
+        "required": [
+          "problemId"
+        ],
+        "additionalProperties": false
+      },
+      "PlannedRounds": {
+        "type": "integer",
+        "minimum": 5,
+        "default": 10,
+        "description": "正式接口的计划轮数。2 轮只在服务端启用开发测试配置时接受。"
+      },
+      "MockCreateReplay": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "description": "原场次编号",
+            "minLength": 1
+          },
+          "progress": {
+            "$ref": "#/components/schemas/MockProgress"
+          }
+        },
+        "required": [
+          "sessionId",
+          "progress"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}
