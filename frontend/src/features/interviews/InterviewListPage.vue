@@ -9,19 +9,19 @@ import 'element-plus/es/components/pagination/style/css'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import MockInterviewSetup from '../simulation/MockInterviewSetup.vue'
-import { createSimulation, simulationListItem, simulationSessions, type SimulationSetup } from '../simulation/mockSimulation'
-import { isTranscriptLocked } from '../transcript/draft'
+import { simulationListItem, simulationSessions } from '../../data/demoWorkspace'
+import { interviewsData } from '../../data/interviews'
+import type { OrdinaryMockDraft, RealInterviewDraft } from '../../data/interviewCommands'
+import { isTranscriptLocked } from '../../data/demoWorkspace'
 import RealInterviewSetup from '../transcription/RealInterviewSetup.vue'
 import {
-  createTranscription,
   toInterviewListItem,
   transcriptionSessions,
   useTranscriptionClock,
-  type RealInterviewInput,
-} from '../transcription/mockTranscriptions'
+} from '../../data/demoWorkspace'
 import heroArt from './hero-art.svg'
 import { kindLabels, statusLabels, type InterviewKind, type InterviewListItem } from './interviews'
-import { mockInterviews } from './mockInterviews'
+import { mockInterviews } from '../../data/demoWorkspace'
 
 type InterviewFilter = 'all' | InterviewKind
 
@@ -104,13 +104,13 @@ function openDetails(interview: InterviewListItem) {
   detailOpen.value = true
 }
 
-function startTranscription(input: RealInterviewInput, mediaFile?: File) {
-  const sessionId = createTranscription(input, mediaFile)
-  void router.push({ name: 'transcription', params: { sessionId } })
+function startTranscription(input: RealInterviewDraft) {
+  const sessionId = interviewsData.createReal(input)
+  if (sessionId) void router.push({ name: 'transcription', params: { sessionId } })
 }
 
-function startMockInterview(input: SimulationSetup) {
-  const sessionId = createSimulation(input)
+function startMockInterview(input: OrdinaryMockDraft) {
+  const sessionId = interviewsData.createOrdinaryMock(input)
   if (sessionId) void router.push({ name: 'simulation', params: { sessionId } })
 }
 

@@ -4,7 +4,7 @@ import 'element-plus/es/components/button/style/css'
 import 'element-plus/es/components/dialog/style/css'
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { endSimulation, generateNextTurn, simulationSessions, submitSimulationAnswer, summarizeSimulation, updateAnswerDraft } from './mockSimulation'
+import { endSimulation, generateNextTurn, simulationSessions, submitSimulationAnswer, summarizeSimulation, updateAnswerDraft } from '../../data/demoWorkspace'
 
 const props = defineProps<{ sessionId: string }>()
 const route = useRoute()

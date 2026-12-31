@@ -3,8 +3,8 @@ import { ElButton, ElDialog } from 'element-plus'
 import 'element-plus/es/components/button/style/css'
 import 'element-plus/es/components/dialog/style/css'
 import { computed, onUnmounted, ref, watch } from 'vue'
-import { signOutMock } from '../auth/mockAuth'
-import { mockProfile, removeMaterial, saveMaterial, setNickname, type Material, type MaterialKind } from '../interviews/mockMaterials'
+import { signOutMock } from '../../data/demoWorkspace'
+import { mockProfile, removeMaterial, saveMaterial, setNickname, type Material, type MaterialKind } from '../../data/demoWorkspace'
 
 const tab = ref<MaterialKind>('resumes')
 const entries = computed(() => mockProfile.value[tab.value])

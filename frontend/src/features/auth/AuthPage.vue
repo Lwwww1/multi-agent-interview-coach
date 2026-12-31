@@ -2,7 +2,7 @@
 import { ElButton } from 'element-plus'
 import 'element-plus/es/components/button/style/css'
 import { ref } from 'vue'
-import { authenticateMock, demoPassword, useExampleAccount } from './mockAuth'
+import { authenticateMock, demoPassword, useExampleAccount } from '../../data/demoWorkspace'
 import art from '../interviews/hero-art.svg'
 
 const register = ref(false)

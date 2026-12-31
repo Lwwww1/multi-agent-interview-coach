@@ -12,7 +12,7 @@ import {
   transcriptionSessions,
   useTranscriptionClock,
   type TranscriptionStage,
-} from './mockTranscriptions'
+} from '../../data/demoWorkspace'
 
 const props = defineProps<{ sessionId: string }>()
 const now = useTranscriptionClock()

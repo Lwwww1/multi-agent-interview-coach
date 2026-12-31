@@ -5,10 +5,10 @@ import 'element-plus/es/components/dialog/style/css'
 import 'element-plus/es/components/input/style/css'
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { mockInterviews } from '../interviews/mockInterviews'
-import { getLocalInterviewMedia, transcriptionProgress, transcriptionSessions } from '../transcription/mockTranscriptions'
+import { mockInterviews } from '../../data/demoWorkspace'
+import { getLocalInterviewMedia, transcriptionProgress, transcriptionSessions } from '../../data/demoWorkspace'
 import TranscriptAudio from './TranscriptAudio.vue'
-import { formatTimestamp, getDraft, groupLines, saveDraft, speakerLabels, validationError, type Speaker, type TranscriptLine } from './draft'
+import { formatTimestamp, getDraft, groupLines, saveDraft, speakerLabels, validationError, type Speaker, type TranscriptLine } from '../../data/demoWorkspace'
 
 const props = defineProps<{ sessionId: string }>()
 const route = useRoute()

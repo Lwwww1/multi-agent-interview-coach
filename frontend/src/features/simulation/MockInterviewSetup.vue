@@ -1,24 +1,28 @@
 <script setup lang="ts">
 import { ElButton, ElDialog } from 'element-plus'
 import { computed, ref, watch } from 'vue'
-import { mockJobs, mockResumes } from '../interviews/mockMaterials'
-import { defaultRounds, minimumRounds, type SimulationSetup } from './mockSimulation'
+import { mockProfile, mockResumes } from '../../data/demoWorkspace'
+import { defaultRounds, minimumRounds } from '../../data/demoWorkspace'
+import type { OrdinaryMockDraft, ResumeChoice } from '../../data/interviewCommands'
 
 const open = defineModel<boolean>({ required: true })
-const emit = defineEmits<{ submit: [input: SimulationSetup] }>()
+const emit = defineEmits<{ submit: [input: OrdinaryMockDraft] }>()
 const resumeInput = ref<HTMLInputElement>()
 const savedResume = ref('')
-const localResume = ref('')
+const localResume = ref<File>()
 const job = ref('')
 const rounds = ref<number | string>(defaultRounds)
 const error = ref('')
-const resume = computed(() => localResume.value || savedResume.value)
-const summary = computed(() => mockResumes.value.find(item => item.title === savedResume.value)?.summary)
+const resume = computed<ResumeChoice | undefined>(() => {
+  if (localResume.value) return { file: localResume.value }
+  return savedResume.value ? { id: savedResume.value } : undefined
+})
+const summary = computed(() => mockResumes.value.find(item => item.id === savedResume.value)?.summary)
 
 watch(open, visible => {
   if (visible) return
   savedResume.value = ''
-  localResume.value = ''
+  localResume.value = undefined
   job.value = ''
   rounds.value = defaultRounds
   error.value = ''
@@ -33,13 +37,13 @@ function chooseFile(event: Event) {
     error.value = '请选择非空的 PDF 或文本简历。'
     return
   }
-  localResume.value = file.name
+  localResume.value = file
   savedResume.value = ''
   error.value = ''
 }
 
 function changeResume() {
-  localResume.value = ''
+  localResume.value = undefined
   error.value = ''
 }
 
@@ -54,7 +58,7 @@ function start() {
     error.value = `模拟面试至少需要计划 ${minimumRounds} 轮。`
     return
   }
-  emit('submit', { resume: resume.value, job: job.value || undefined, rounds: planned })
+  emit('submit', { resume: resume.value, jobId: job.value || undefined, plannedRounds: planned })
   open.value = false
 }
 </script>
@@ -67,12 +71,12 @@ function start() {
         <div class="resume-options">
           <select id="mock-resume" v-model="savedResume" @change="changeResume">
             <option value="">选择一份简历</option>
-            <option v-for="item in mockResumes" :key="item.title" :value="item.title">{{ item.title }}</option>
+            <option v-for="item in mockResumes" :key="item.id" :value="item.id">{{ item.title }}</option>
           </select>
           <ElButton native-type="button" @click="resumeInput?.click()">上传新简历</ElButton>
           <input ref="resumeInput" type="file" accept=".pdf,.txt,application/pdf,text/plain" aria-label="上传模拟面试简历" hidden @change="chooseFile" />
         </div>
-        <p v-if="localResume" class="selected-resume">已选择 {{ localResume }} <ElButton link type="primary" @click="localResume = ''">清除</ElButton></p>
+        <p v-if="localResume" class="selected-resume">已选择 {{ localResume.name }} <ElButton link type="primary" @click="localResume = undefined">清除</ElButton></p>
         <p v-else-if="summary" class="selected-resume">{{ summary }}</p>
         <p v-else-if="!mockResumes.length" class="selected-resume">暂无已保存的简历，可以上传新简历。</p>
       </div>
@@ -80,7 +84,7 @@ function start() {
         <label for="mock-job">目标岗位 <small>选填</small></label>
         <select id="mock-job" v-model="job">
           <option value="">不指定岗位</option>
-          <option v-for="item in mockJobs" :key="item" :value="item">{{ item }}</option>
+          <option v-for="item in mockProfile.jobs" :key="item.id" :value="item.id">{{ item.title }}</option>
         </select>
       </div>
       <div>

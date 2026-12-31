@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
 import WaveSurfer from 'wavesurfer.js'
-import { formatTimestamp } from './draft'
+import { formatTimestamp } from '../../data/demoWorkspace'
 
 const props = defineProps<{ file: File }>()
 const emit = defineEmits<{ position: [seconds: number] }>()

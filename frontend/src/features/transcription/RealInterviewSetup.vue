@@ -2,24 +2,28 @@
 import { DocumentAdd, Files, Headset, UploadFilled } from '@element-plus/icons-vue'
 import { ElButton, ElDialog } from 'element-plus'
 import { computed, ref, watch } from 'vue'
-import { mockJobs, mockResumes } from '../interviews/mockMaterials'
+import { mockProfile, mockResumes } from '../../data/demoWorkspace'
 import { inspectInterviewMedia } from './media'
-import type { RealInterviewInput } from './mockTranscriptions'
+import type { RealInterviewDraft, ResumeChoice } from '../../data/interviewCommands'
 
 const open = defineModel<boolean>({ required: true })
-const emit = defineEmits<{ submit: [input: RealInterviewInput, mediaFile?: File] }>()
+const emit = defineEmits<{ submit: [input: RealInterviewDraft] }>()
 const mediaInput = ref<HTMLInputElement>()
 const resumeInput = ref<HTMLInputElement>()
-const media = ref<Pick<RealInterviewInput, 'title' | 'mediaName' | 'duration'>>()
+const media = ref<Pick<RealInterviewDraft, 'title' | 'mediaName' | 'duration'>>()
 let selectedMediaFile: File | undefined
 const checkingMedia = ref(false)
 const mediaError = ref('')
 const resumeError = ref('')
-const resume = ref('')
+const resume = ref<ResumeChoice>()
+const resumeLabel = computed(() => {
+  const choice = resume.value
+  return choice && ('file' in choice ? choice.file.name : mockResumes.value.find(item => item.id === choice.id)?.title)
+})
 const job = ref('')
 const choosingResume = ref(false)
-const savedResumes = computed(() => mockResumes.value.map(item => item.title))
-const jobs = mockJobs
+const savedResumes = mockResumes
+const jobs = computed(() => mockProfile.value.jobs)
 let inspection: AbortController | undefined
 
 function cancelInspection() {
@@ -35,7 +39,7 @@ watch(open, (visible) => {
   selectedMediaFile = undefined
   mediaError.value = ''
   resumeError.value = ''
-  resume.value = ''
+  resume.value = undefined
   job.value = ''
   choosingResume.value = false
 })
@@ -90,14 +94,20 @@ function attachResume(event: Event) {
     return
   }
   resumeError.value = ''
-  resume.value = file.name
+  resume.value = { file }
   choosingResume.value = false
 }
 
-function useSavedResume(name: string) {
-  resume.value = name
+function useSavedResume(id: string) {
+  resume.value = { id }
   resumeError.value = ''
   choosingResume.value = false
+}
+
+function clearMedia() {
+  cancelInspection()
+  selectedMediaFile = undefined
+  media.value = undefined
 }
 
 function submit() {
@@ -108,9 +118,10 @@ function submit() {
   }
   emit('submit', {
     ...media.value,
-    resume: resume.value || undefined,
-    job: job.value || undefined,
-  }, selectedMediaFile)
+    resume: resume.value,
+    jobId: job.value || undefined,
+    file: selectedMediaFile,
+  })
   open.value = false
 }
 </script>
@@ -138,7 +149,7 @@ function submit() {
         <div v-if="media" class="file-summary">
           <Headset aria-hidden="true" />
           <span>{{ media.mediaName }}</span>
-          <ElButton link type="primary" @click="media = undefined">移除</ElButton>
+          <ElButton link type="primary" @click="clearMedia">移除</ElButton>
         </div>
         <template v-else>
           <button
@@ -169,8 +180,8 @@ function submit() {
         />
         <div v-if="resume" class="file-summary">
           <Files aria-hidden="true" />
-          <span>{{ resume }}</span>
-          <ElButton link type="primary" @click="resume = ''">清除</ElButton>
+          <span>{{ resumeLabel }}</span>
+          <ElButton link type="primary" @click="resume = undefined">清除</ElButton>
         </div>
         <div class="resume-options">
           <button type="button" @click="resumeInput?.click()">
@@ -181,8 +192,8 @@ function submit() {
           </button>
         </div>
         <ul v-if="choosingResume" class="saved-resumes">
-          <li v-for="name in savedResumes" :key="name">
-            <button type="button" @click="useSavedResume(name)">{{ name }}</button>
+          <li v-for="item in savedResumes" :key="item.id">
+            <button type="button" @click="useSavedResume(item.id)">{{ item.title }}</button>
           </li>
         </ul>
         <p v-if="choosingResume && !savedResumes.length" class="resume-empty">暂无已保存的简历，可以上传新简历或仅使用音视频。</p>
@@ -193,7 +204,7 @@ function submit() {
         <label for="real-interview-job">目标岗位 <small>选填</small></label>
         <select id="real-interview-job" v-model="job">
           <option value="">不指定岗位</option>
-          <option v-for="name in jobs" :key="name" :value="name">{{ name }}</option>
+          <option v-for="item in jobs" :key="item.id" :value="item.id">{{ item.title }}</option>
         </select>
       </div>
     </form>

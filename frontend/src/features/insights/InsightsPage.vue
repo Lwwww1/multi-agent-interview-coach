@@ -4,8 +4,8 @@ import 'element-plus/es/components/button/style/css'
 import 'element-plus/es/components/dialog/style/css'
 import { computed, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { createFocusedPractice } from '../simulation/mockSimulation'
-import { filterProfile, frequentTopics, recurringIssues, topics, type InterviewSource, type Topic } from './mockInsights'
+import { interviewsData } from '../../data/interviews'
+import { filterProfile, frequentTopics, recurringIssues, topics, type InterviewSource, type Topic } from '../../data/demoWorkspace'
 import TopicCounts from './TopicCounts.vue'
 
 const route = useRoute()
@@ -45,7 +45,7 @@ function showIssue(id: string) {
 
 function practice() {
   if (!issueDialog.value || !issueDetail.value) return
-  const sessionId = createFocusedPractice(issueDetail.value.id)
+  const sessionId = interviewsData.createFocusedMock(issueDetail.value.id)
   if (!sessionId) {
     practiceError.value = '此问题暂不可练习，请刷新能力画像后重新选择。'
     return
