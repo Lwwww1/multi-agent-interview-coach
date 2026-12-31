@@ -15,3 +15,5 @@
 Compose 配置检查通过。使用单独的测试项目启动 PostgreSQL 17.12 与 RabbitMQ 4.4.2，两个容器重启后恢复健康，PostgreSQL 的测试记录仍可读取。RabbitMQ 健康检查以服务账号执行，避免在服务启动前用 root 创建 Erlang cookie。
 
 应用镜像已构建成功。独立启动应用后，PostgreSQL、RabbitMQ 与 FFmpeg 的健康检查均为 UP，镜像内 FFmpeg 为 7.1.6。MinIO 从固定的上游源码标签构建。Go 在主模块代理下载失败时尝试备用代理，模块内容仍按上游 `go.sum` 校验。
+
+完整 Compose 环境已通过启动和持久化检查。验证使用独立项目 `echo-env01`，三个环回端口设为 `0` 由 Docker 分配。应用、PostgreSQL、RabbitMQ 和 MinIO 均达到健康状态。强制重建容器后，PostgreSQL 的测试记录、RabbitMQ 的持久队列和 MinIO 的测试对象均可读回。测试结束后停止四个容器，保留验证数据卷。
