@@ -54,8 +54,8 @@
         "roleSource": "MANUAL",
         "startMs": 2500,
         "endMs": 4200,
-        "originalText": "我增加了缓存。",
-        "text": "我增加了缓存。",
+        "originalText": "加了缓存，怎么测的我忘了。",
+        "text": "加了缓存，怎么测的我忘了。",
         "usage": "QA"
       },
       {
@@ -108,7 +108,7 @@
         "turnId": null,
         "parentQaId": null,
         "question": "怎样降低查询延迟？",
-        "answer": "我增加了缓存。上线后查得快了很多。",
+        "answer": "加了缓存，怎么测的我忘了。上线后查得快了很多。",
         "segments": [
           {
             "segmentId": "S1",
@@ -181,11 +181,22 @@
               "startMs": 4300,
               "endMs": 6100,
               "verified": true
+            },
+            {
+              "id": "E3",
+              "qaId": "Q01",
+              "source": "REAL",
+              "segmentId": "S2",
+              "turnId": null,
+              "quote": "怎么测的我忘了。",
+              "startMs": 3100,
+              "endMs": 4200,
+              "verified": true
             }
           ],
           "issues": [
-            {"issueCode": "NO_MEASUREMENT", "topicId": "CACHE"},
-            {"issueCode": "NO_VALIDATION_METHOD", "topicId": "CACHE"}
+            {"issueCode": "NO_MEASUREMENT", "topicId": "CACHE", "evidenceIds": ["E1"]},
+            {"issueCode": "NO_VALIDATION_METHOD", "topicId": "CACHE", "evidenceIds": ["E3"]}
           ]
         },
         {
@@ -414,15 +425,39 @@
       "expected": "R2 仅贡献一场"
     }
   ],
+  "issueEvidenceCases": {
+    "qaId": "Q01",
+    "topicId": "CACHE",
+    "dimension": "DEPTH",
+    "expected": [
+      {"issueCode":"NO_MEASUREMENT","id":"E1","segmentId":"S3","quote":"上线后查得快了很多。"},
+      {"issueCode":"NO_VALIDATION_METHOD","id":"E3","segmentId":"S2","quote":"怎么测的我忘了。"}
+    ],
+    "trainingSelections": [
+      {"issueCode":"NO_MEASUREMENT","evidenceIds":["E1"],"accepted":true},
+      {"issueCode":"NO_VALIDATION_METHOD","evidenceIds":["E3"],"accepted":true},
+      {"issueCode":"NO_VALIDATION_METHOD","evidenceIds":["E1"],"accepted":false},
+      {"issueCode":"NO_MEASUREMENT","evidenceIds":["E1","E3"],"accepted":false}
+    ],
+    "invalid": [
+      {"name":"缺少字段"},
+      {"name":"没有依据","evidenceIds":[]},
+      {"name":"空白编号","evidenceIds":[" "]},
+      {"name":"重复引用","evidenceIds":["E1","E1"]},
+      {"name":"编号不存在","evidenceIds":["E1","UNKNOWN"]},
+      {"name":"同场其他评价项","evidenceIds":["E2"]},
+      {"name":"引文未核验","evidenceIds":["E1"],"unverifiedId":"E1"}
+    ]
+  },
   "multiIssueCase": {
-    "description": "三场独立的正式报告。以下为已核验的缓存优化评价摘要，问题编码已合并同义说法。",
+    "description": "三场独立的正式报告。以下为已核验的缓存优化评价摘要，证据仅列编号、问答与核验结果。A2 一项引用两条，B1 两项共用一条。",
     "topicId": "CACHE",
     "dimension": "DEPTH",
     "items": [
-      {"sessionId":"A","qaId":"A1","score":2,"dimension":"DEPTH","issues":[{"issueCode":"NO_MEASUREMENT","topicId":"CACHE"},{"issueCode":"NO_VALIDATION_METHOD","topicId":"CACHE"}]},
-      {"sessionId":"A","qaId":"A2","score":4,"dimension":"DEPTH","issues":[{"issueCode":"NO_VALIDATION_METHOD","topicId":"CACHE"}]},
-      {"sessionId":"B","qaId":"B1","score":3,"dimension":"DEPTH","issues":[{"issueCode":"NO_MEASUREMENT","topicId":"CACHE"},{"issueCode":"NO_VALIDATION_METHOD","topicId":"CACHE"}]},
-      {"sessionId":"C","qaId":"C1","score":4,"dimension":"DEPTH","issues":[{"issueCode":"NO_VALIDATION_METHOD","topicId":"CACHE"}]}
+      {"sessionId":"A","qaId":"A1","score":2,"dimension":"DEPTH","issues":[{"issueCode":"NO_MEASUREMENT","topicId":"CACHE","evidenceIds":["A1-D"]},{"issueCode":"NO_VALIDATION_METHOD","topicId":"CACHE","evidenceIds":["A1-V"]}],"evidence":[{"id":"A1-D","qaId":"A1","verified":true},{"id":"A1-V","qaId":"A1","verified":true}]},
+      {"sessionId":"A","qaId":"A2","score":4,"dimension":"DEPTH","issues":[{"issueCode":"NO_VALIDATION_METHOD","topicId":"CACHE","evidenceIds":["A2-V1","A2-V2"]}],"evidence":[{"id":"A2-V1","qaId":"A2","verified":true},{"id":"A2-V2","qaId":"A2","verified":true}]},
+      {"sessionId":"B","qaId":"B1","score":3,"dimension":"DEPTH","issues":[{"issueCode":"NO_MEASUREMENT","topicId":"CACHE","evidenceIds":["B1-DV"]},{"issueCode":"NO_VALIDATION_METHOD","topicId":"CACHE","evidenceIds":["B1-DV"]}],"evidence":[{"id":"B1-DV","qaId":"B1","verified":true}]},
+      {"sessionId":"C","qaId":"C1","score":4,"dimension":"DEPTH","issues":[{"issueCode":"NO_VALIDATION_METHOD","topicId":"CACHE","evidenceIds":["C1-V"]}],"evidence":[{"id":"C1-V","qaId":"C1","verified":true}]}
     ],
     "expected": {
       "firstSessionAverage": 3.00,
