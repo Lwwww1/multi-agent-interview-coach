@@ -97,7 +97,82 @@ foreach ($fixture in $fixtures) {
     }
 }
 
+function Test-IssueEvidenceBinding($item) {
+    $byId = [hashtable]::new([StringComparer]::Ordinal)
+    foreach ($ev in $item.evidence) {
+        if (!$ev.id -or $byId.ContainsKey($ev.id) -or $ev.qaId -cne $item.qaId) { return $false }
+        $byId[$ev.id] = $ev
+    }
+    $keys = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+    foreach ($issue in $item.issues) {
+        $key = ConvertTo-Json -InputObject @($issue.topicId, $issue.issueCode) -Compress
+        if (!$keys.Add($key) -or $issue.evidenceIds -isnot [array] -or !$issue.evidenceIds.Count) { return $false }
+        $seen = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+        foreach ($id in $issue.evidenceIds) {
+            if ($id -isnot [string] -or !$id.Trim() -or !$seen.Add($id) -or !$byId.ContainsKey($id) -or
+                $byId[$id].verified -isnot [bool] -or !$byId[$id].verified) { return $false }
+        }
+    }
+    return $true
+}
+
+# D006 选定问题后仅按该项编号取证。交换证据顺序并检查选错另一问题的情形。
+$binding = $sample.issueEvidenceCases
+$targets = @($sample.real.report.items | Where-Object {
+    $_.qaId -ceq $binding.qaId -and $_.dimension -ceq $binding.dimension
+})
+if ($targets.Count -ne 1 -or $binding.expected.Count -ne 2 -or $binding.invalid.Count -lt 7) {
+    throw '缺少 D006 选证样例'
+}
+$target = $targets[0]
+foreach ($expected in $binding.expected) {
+    $chosen = @($target.issues | Where-Object {
+        $_.issueCode -ceq $expected.issueCode -and $_.topicId -ceq $binding.topicId
+    })
+    if ($chosen.Count -ne 1) { throw "无法确定不足 $($expected.issueCode)" }
+    $ids = $chosen[0].evidenceIds
+    foreach ($reverse in $false, $true) {
+        $pool = $target.evidence.Clone()
+        if ($reverse) { [array]::Reverse($pool) }
+        $picked = @($pool | Where-Object { $_.id -cin $ids })
+        if ($picked.Count -ne 1 -or $picked[0].id -cne $expected.id -or
+            $picked[0].quote -cne $expected.quote -or $picked[0].segmentId -cne $expected.segmentId) {
+            throw "所选不足与引文不符 $($expected.issueCode)"
+        }
+    }
+}
+# 本组只检查 Q01 对计划的贡献。跨场资格由 multiIssueCase 单独验证。
+if ($binding.trainingSelections.Count -ne 4) { throw '缺少训练建议选证样例' }
+foreach ($plan in $binding.trainingSelections) {
+    $matches = @($target.issues | Where-Object {
+        $_.issueCode -ceq $plan.issueCode -and $_.topicId -ceq $binding.topicId
+    })
+    $accepted = $matches.Count -eq 1 -and $plan.evidenceIds.Count -gt 0
+    foreach ($id in $plan.evidenceIds) {
+        if ($id -cnotin $matches[0].evidenceIds) { $accepted = $false }
+    }
+    if ($accepted -ne $plan.accepted) { throw "训练依据与所选不足不符 $($plan.issueCode)" }
+}
+$issueSchema = ConvertTo-Json -InputObject $schemaDefs.ReviewIssue -Depth 15 -Compress
+foreach ($case in $binding.invalid) {
+    $trial = ConvertTo-Json -InputObject $target -Depth 12 | ConvertFrom-Json -AsHashtable
+    if ($case.Contains('evidenceIds')) { $trial.issues[0].evidenceIds = $case.evidenceIds }
+    else { $trial.issues[0].Remove('evidenceIds') }
+    foreach ($ev in $trial.evidence) {
+        if ($ev.id -ceq $case.unverifiedId) { $ev.verified = $false }
+    }
+    if (Test-IssueEvidenceBinding $trial) { throw "未拦截无效绑定 $($case.name)" }
+    # 归属与核验由服务检查。字段本身的约束还必须由 OpenAPI 拒绝。
+    if ($case.name -cin '缺少字段','没有依据','空白编号','重复引用') {
+        $detailJson = ConvertTo-Json -InputObject $trial.issues[0] -Depth 10 -Compress
+        if (Test-Json -Json $detailJson -Schema $issueSchema -ErrorAction SilentlyContinue) {
+            throw "OpenAPI 未拒绝 $($case.name)"
+        }
+    }
+}
+
 foreach ($item in $sample.real.report.items) {
+    if (!(Test-IssueEvidenceBinding $item)) { throw "不足与引文不匹配 $($item.qaId)" }
     Confirm-Shape $item $schemaDefs.ReviewItem "内部评价项 $($item.qaId)"
 }
 $multi = $sample.multiIssueCase
@@ -107,6 +182,7 @@ if (($first.score | Measure-Object -Average).Average -ne $multi.expected.firstSe
 }
 $groups = @{}
 foreach ($item in $multi.items) {
+    if (!(Test-IssueEvidenceBinding $item)) { throw "统计摘要证据错误 $($item.qaId)" }
     foreach ($detail in $item.issues) {
         $key = @($detail.topicId, $item.dimension, $detail.issueCode) -join '/'
         if (!$groups.ContainsKey($key)) { $groups[$key] = @{ sessions = @{}; answers = @{} } }
@@ -123,4 +199,4 @@ foreach ($expected in $multi.expected.recurringIssues) {
         throw "不足统计不符 $key"
     }
 }
-Write-Output "核对通过 $checked 个契约样例、$($fixtures.Count) 步联调样例，创建请求号及 D004 分组统计符合设计。"
+Write-Output "核对通过 $checked 个契约样例、$($fixtures.Count) 步联调样例，创建请求号、D004 分组统计及 D006 逐项选证通过。已拦截 $($binding.invalid.Count) 种无效关联，核对 $($binding.trainingSelections.Count) 个训练选证样例。"

@@ -2,7 +2,7 @@
   "openapi": "3.1.1",
   "info": {
     "title": "回声 · 面试复盘与模拟训练 API",
-    "version": "1.5.3-draft",
+    "version": "1.5.4-draft",
     "description": "IF-01 至 IF-03。涵盖创建、模拟恢复、PDF 预览、逐字稿、评审、任务、证据和画像。"
   },
   "servers": [
@@ -6209,11 +6209,23 @@
                 "type": "null"
               }
             ]
+          },
+          "evidenceIds": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "description": "只引用所属 ReviewItem.evidence 中核验通过且支撑本项不足的证据编号。由服务逐条校验，可跨不足复用。"
           }
         },
         "required": [
           "issueCode",
-          "topicId"
+          "topicId",
+          "evidenceIds"
         ],
         "additionalProperties": false
       },
