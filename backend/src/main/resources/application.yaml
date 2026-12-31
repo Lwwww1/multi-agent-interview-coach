@@ -1,0 +1,10 @@
+spring:
+  application.name: echo-backend
+  sql.init.mode: never
+  datasource.hikari.connection-timeout: 3000
+  rabbitmq.connection-timeout: 3s
+management:
+  endpoints.web.exposure.include: health
+  endpoint.health:
+    show-details: never
+    probes.enabled: true
