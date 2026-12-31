@@ -10,7 +10,7 @@ services:
       SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?copy .env.example to .env}
       ECHO_MINIO_URL: http://minio:9000
     ports:
-      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:${ECHO_BACKEND_PORT:-8080}:8080"
     depends_on:
       postgres:
         condition: service_healthy
@@ -60,8 +60,8 @@ services:
       MINIO_ROOT_USER: echo-local
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?copy .env.example to .env}
     ports:
-      - "127.0.0.1:9001:9001"
-      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:${ECHO_MINIO_CONSOLE_PORT:-9001}:9001"
+      - "127.0.0.1:${ECHO_MINIO_PORT:-9000}:9000"
     volumes:
       - minio-data:/data
     healthcheck:
