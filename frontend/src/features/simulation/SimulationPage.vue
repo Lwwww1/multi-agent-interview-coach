@@ -4,37 +4,64 @@ import 'element-plus/es/components/button/style/css'
 import 'element-plus/es/components/dialog/style/css'
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { usesHttp, errorMessage } from '../../data/source'
+import { http } from '../../data/workspace'
+import { useResource } from '../../data/useResource'
 import { endSimulation, generateNextTurn, simulationSessions, submitSimulationAnswer, summarizeSimulation, updateAnswerDraft } from '../../data/demoWorkspace'
 
 const props = defineProps<{ sessionId: string }>()
 const route = useRoute()
 const router = useRouter()
-const session = computed(() => simulationSessions.value.find(item => item.id === props.sessionId))
-const practice = computed(() => session.value?.practice)
+const demoSession = computed(() => simulationSessions.value.find(item => item.id === props.sessionId))
+const remote = usesHttp ? useResource(() => props.sessionId, async id => (await http.readSession(id)).data,
+  value => value.simulation?.progress.state === 'GENERATING' ? 1200 : undefined) : undefined
+const remoteSession = computed(() => remote?.value.value)
+const remoteMock = computed(() => remoteSession.value?.simulation)
+const session = computed(() => {
+  if (!usesHttp) return demoSession.value
+  const record = remoteSession.value
+  const mock = remoteMock.value
+  if (!record || !mock) return undefined
+  return {
+    id: record.sessionId, title: record.title, topic: mock.progress.topicName, resume: record.resume?.title, job: record.job?.title,
+    rounds: mock.progress.plannedRounds, endedAt: mock.endedAt,
+    turns: mock.turns.map(turn => ({ id: turn.id, number: turn.roundNumber,
+      kind: turn.questionType === 'FOLLOW_UP' ? 'follow-up' : 'main', question: turn.question, answer: turn.answer ?? undefined })),
+    nextQuestionFailed: mock.progress.state === 'GENERATION_FAILED',
+  }
+})
+const practice = computed(() => usesHttp ? Boolean(remoteMock.value?.plan.problemId) : Boolean(demoSession.value?.practice))
+const hint = computed(() => usesHttp ? remoteMock.value?.currentTurn?.hint : demoSession.value?.practice?.hint ?? demoSession.value?.practice?.check)
 const mode = computed(() => practice.value ? '练习' : '模拟')
 const insightFilters = computed(() => ({ period: route.query.period, topic: route.query.topic, source: route.query.source }))
-const reportLink = computed(() => ({
-  name: 'review',
-  params: { sessionId: props.sessionId },
-  query: practice.value ? { ...insightFilters.value, from: 'insights' } : undefined,
-}))
+const reportLink = computed(() => ({ name: 'review', params: { sessionId: props.sessionId }, query: practice.value ? { ...insightFilters.value, from: 'insights' } : undefined }))
 const current = computed(() => session.value?.turns.at(-1))
-const summary = computed(() => session.value && summarizeSimulation(session.value))
-const waitingForQuestion = computed(() => !!(session.value && !session.value.endedAt && current.value?.answer && !session.value.nextQuestionFailed))
+const summary = computed(() => {
+  const progress = remoteMock.value?.progress
+  if (usesHttp) return progress && { answered: progress.answeredRounds, followUps: progress.effectiveFollowUps, qualified: progress.qualified }
+  if (!demoSession.value) return undefined
+  const result = summarizeSimulation(demoSession.value)
+  return { ...result, answered: result.answered.length }
+})
+const loading = computed(() => remote?.loading.value && !session.value)
+const loadError = computed(() => remote?.error.value)
+const waitingForQuestion = computed(() => usesHttp ? remoteMock.value?.progress.state === 'GENERATING'
+  : !!(session.value && !session.value.endedAt && current.value?.answer && !session.value.nextQuestionFailed))
+const serverDraft = ref('')
 const draft = computed({
-  get: () => session.value?.draftAnswer ?? '',
-  set: text => updateAnswerDraft(props.sessionId, text),
+  get: () => usesHttp ? serverDraft.value : demoSession.value?.draftAnswer ?? '',
+  set: text => { if (usesHttp) serverDraft.value = text; else updateAnswerDraft(props.sessionId, text) },
 })
 const confirmEnd = ref(false)
 const answerError = ref('')
+const busy = ref(false)
 const conversation = ref<HTMLElement>()
 let questionTimer: number | undefined
-
 watch([waitingForQuestion, () => props.sessionId], ([waiting, id]) => {
   window.clearTimeout(questionTimer)
-  if (waiting) questionTimer = window.setTimeout(() => generateNextTurn(id), 700)
+  if (waiting && !usesHttp) questionTimer = window.setTimeout(() => generateNextTurn(id), 700)
 }, { immediate: true })
-
+watch(() => props.sessionId, () => { serverDraft.value = ''; answerError.value = ''; confirmEnd.value = false })
 onUnmounted(() => window.clearTimeout(questionTimer))
 
 watch(() => current.value?.number, async () => {
@@ -42,33 +69,69 @@ watch(() => current.value?.number, async () => {
   if (conversation.value) conversation.value.scrollTop = conversation.value.scrollHeight
 }, { immediate: true })
 
-function submit() {
-  if (!current.value || current.value.answer !== undefined) return
-  if (!draft.value.trim()) {
-    answerError.value = '请输入回答后再提交。'
+async function submit() {
+  if (busy.value || !current.value || current.value.answer !== undefined) return
+  if (!draft.value.trim()) { answerError.value = '请输入回答后再提交。'; return }
+  answerError.value = ''
+  if (!usesHttp) {
+    if (submitSimulationAnswer(props.sessionId, current.value.number) && demoSession.value?.endedAt) openReport()
     return
   }
-  answerError.value = ''
-  if (!submitSimulationAnswer(props.sessionId, current.value.number)) return
-  if (session.value?.endedAt) openReport()
+  const turnId = remoteMock.value?.currentTurn?.id
+  if (!turnId) return
+  const id = props.sessionId
+  busy.value = true
+  try {
+    const { data } = await http.submitAnswer(id, turnId, draft.value)
+    if (id !== props.sessionId) return
+    serverDraft.value = ''
+    if (data.finish?.runId) void router.push(reportLink.value)
+    else await remote?.refresh()
+  } catch (cause) { if (id === props.sessionId) answerError.value = errorMessage(cause, '作答未能提交，请重试。') }
+  finally { busy.value = false }
 }
 
 function openReport() {
-  if (!summary.value?.answered.length) return
-  void router.push(reportLink.value)
+  if (summary.value?.answered) void router.push(reportLink.value)
 }
 
-function finish() {
-  endSimulation(props.sessionId)
-  confirmEnd.value = false
-  openReport()
+async function retryQuestion() {
+  const id = props.sessionId
+  if (!usesHttp) { generateNextTurn(id, true); return }
+  if (busy.value) return
+  busy.value = true
+  answerError.value = ''
+  try {
+    const after = remoteMock.value?.turns.slice().reverse().find(turn => turn.answer !== null)?.id ?? null
+    await http.retryQuestion(id, after)
+    if (id === props.sessionId) await remote?.refresh()
+  } catch (cause) { if (id === props.sessionId) answerError.value = errorMessage(cause, '出题重试失败。') }
+  finally { busy.value = false }
+}
+
+async function finish() {
+  if (busy.value) return
+  const id = props.sessionId
+  if (!usesHttp) { endSimulation(id); confirmEnd.value = false; openReport(); return }
+  busy.value = true
+  answerError.value = ''
+  try {
+    const { data } = await http.finish(id)
+    if (id !== props.sessionId) return
+    confirmEnd.value = false
+    if (data.runId) void router.push(reportLink.value)
+    else await remote?.refresh()
+  } catch (cause) { if (id === props.sessionId) answerError.value = errorMessage(cause, '结束训练失败，请重试。') }
+  finally { busy.value = false }
 }
 </script>
 
 <template>
   <RouterLink v-if="practice && route.query.from === 'insights'" class="simulation-back" :to="{ name: 'insights', query: insightFilters }">‹ 返回能力画像</RouterLink>
   <RouterLink v-else class="simulation-back" :to="{ name: 'interviews' }">‹ 返回我的面试</RouterLink>
-  <h1 v-if="!session || !summary">找不到这场模拟面试</h1>
+  <p v-if="loadError" role="alert">{{ loadError }} <ElButton link @click="remote?.refresh()">重新加载</ElButton></p>
+  <p v-if="loading" role="status">正在加载训练…</p>
+  <h1 v-else-if="!session || !summary">找不到这场模拟面试</h1>
   <template v-else>
     <header class="simulation-header">
       <div>
@@ -81,15 +144,15 @@ function finish() {
 
     <section v-if="session.endedAt" class="simulation-panel ended-summary" :aria-label="`${mode}结束摘要`">
       <h2>{{ mode }}已结束</h2>
-      <p>已答 {{ summary.answered.length }} / {{ session.rounds }} 轮 · {{ summary.followUps }} 次有效追问 · {{ summary.qualified ? '达到训练标准' : '未达到训练标准' }}</p>
-      <p v-if="!summary.answered.length">本场无有效作答，未生成复盘报告。</p>
+      <p>已答 {{ summary.answered }} / {{ session.rounds }} 轮 · {{ summary.followUps }} 次有效追问 · {{ summary.qualified ? '达到训练标准' : '未达到训练标准' }}</p>
+      <p v-if="!summary.answered">本场无有效作答，未生成复盘报告。</p>
       <RouterLink v-else class="simulation-primary" :to="reportLink">查看复盘报告</RouterLink>
     </section>
 
     <section v-else class="simulation-panel" aria-labelledby="conversation-heading">
       <header class="conversation-heading">
         <h2 id="conversation-heading">面试对话</h2>
-        <span aria-live="polite">已答 {{ summary.answered.length }} / {{ session.rounds }} 轮</span>
+        <span aria-live="polite">已答 {{ summary.answered }} / {{ session.rounds }} 轮</span>
       </header>
       <div ref="conversation" class="conversation-log">
         <div v-for="turn in session.turns" :key="turn.number" class="turn">
@@ -105,28 +168,29 @@ function finish() {
       </div>
 
       <div v-if="session.nextQuestionFailed" class="question-status">
-        <p role="alert">示例出题超时。上一轮回答已保存。</p>
-        <ElButton type="primary" @click="generateNextTurn(session.id, true)">重试出题</ElButton>
+        <p role="alert">出题超时。已提交的回答仍已保存。</p>
+        <ElButton type="primary" :loading="busy" @click="retryQuestion">重试出题</ElButton>
       </div>
       <p v-else-if="waitingForQuestion" class="question-status" role="status">正在准备下一题…</p>
-      <form v-else class="answer-form" @submit.prevent="submit">
-        <details v-if="practice" :key="`${session.id}-${current?.number}`" class="practice-hint">
+      <form v-else-if="!usesHttp || remoteMock?.currentTurn" class="answer-form" @submit.prevent="submit">
+        <details v-if="hint" :key="`${session.id}-${current?.number}`" class="practice-hint">
           <summary>查看答题提示</summary>
-          <p>{{ practice.hint ?? practice.check }}</p>
+          <p>{{ hint }}</p>
         </details>
         <label for="mock-answer">我的回答</label>
         <textarea id="mock-answer" v-model="draft" rows="4" placeholder="输入你的回答" @input="answerError = ''" />
-        <p v-if="answerError" role="alert">{{ answerError }}</p>
-        <ElButton type="primary" native-type="submit">提交回答</ElButton>
+        <ElButton type="primary" native-type="submit" :loading="busy">提交回答</ElButton>
       </form>
+      <p v-if="answerError" role="alert">{{ answerError }}</p>
     </section>
 
     <ElDialog v-model="confirmEnd" :title="practice ? '结束针对性练习' : '结束模拟面试'" width="min(94vw, 470px)">
-      <p>已回答 {{ summary.answered.length }} 轮。确认结束后，本场将停止接收作答。</p>
-      <p v-if="!summary.answered.length">本场尚未作答，结束后不生成报告。</p>
+      <p>已回答 {{ summary.answered }} 轮。确认结束后，本场将停止接收作答。</p>
+      <p v-if="!summary.answered">本场尚未作答，结束后不生成报告。</p>
+      <p v-if="answerError" role="alert">{{ answerError }}</p>
       <template #footer>
         <ElButton @click="confirmEnd = false">继续作答</ElButton>
-        <ElButton type="primary" @click="finish">确认结束</ElButton>
+        <ElButton type="primary" :loading="busy" @click="finish">确认结束</ElButton>
       </template>
     </ElDialog>
   </template>

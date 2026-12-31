@@ -3,7 +3,7 @@ import { onMounted, onUnmounted, ref } from 'vue'
 import WaveSurfer from 'wavesurfer.js'
 import { formatTimestamp } from '../../data/demoWorkspace'
 
-const props = defineProps<{ file: File }>()
+const props = defineProps<{ file: File | string }>()
 const emit = defineEmits<{ position: [seconds: number] }>()
 const waveform = ref<HTMLElement>()
 const ready = ref(false)
@@ -26,7 +26,7 @@ onMounted(() => {
   instance.on('play', () => { playing.value = true })
   instance.on('pause', () => { playing.value = false })
   instance.on('finish', () => { playing.value = false })
-  mediaUrl = URL.createObjectURL(props.file)
+  mediaUrl = typeof props.file === 'string' ? props.file : URL.createObjectURL(props.file)
   void instance.load(mediaUrl).catch(() => {
     if (player === instance) error.value = true
   })
@@ -36,7 +36,7 @@ onUnmounted(() => {
   const previous = player
   player = undefined
   previous?.destroy()
-  if (mediaUrl) URL.revokeObjectURL(mediaUrl)
+  if (mediaUrl?.startsWith('blob:')) URL.revokeObjectURL(mediaUrl)
 })
 
 function togglePlayback() {
@@ -53,11 +53,11 @@ defineExpose({ seek })
 </script>
 
 <template>
-  <section class="audio-strip" aria-label="本机音轨">
+  <section class="audio-strip" aria-label="面试音轨">
     <button type="button" :disabled="!ready" @click="togglePlayback">{{ playing ? '暂停' : '播放' }}</button>
     <div ref="waveform" class="waveform" />
     <span>{{ formatTimestamp(position) }} / {{ formatTimestamp(duration) }}</span>
-    <p v-if="error" role="alert">无法加载本机音轨，仍可阅读和校订示例逐字稿。</p>
+    <p v-if="error" role="alert">无法加载音轨，仍可阅读逐字稿。</p>
   </section>
 </template>
 

@@ -3,7 +3,10 @@ import { ArrowLeft, Clock, DocumentChecked, WarningFilled } from '@element-plus/
 import { ElButton, ElProgress } from 'element-plus'
 import 'element-plus/es/components/button/style/css'
 import 'element-plus/es/components/progress/style/css'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import { errorMessage, usesHttp } from '../../data/source'
+import { http } from '../../data/workspace'
+import { useResource } from '../../data/useResource'
 import { RouterLink } from 'vue-router'
 import {
   retryTranscription,
@@ -16,8 +19,44 @@ import {
 
 const props = defineProps<{ sessionId: string }>()
 const now = useTranscriptionClock()
-const session = computed(() => transcriptionSessions.value.find((item) => item.id === props.sessionId))
-const progress = computed(() => session.value && transcriptionProgress(session.value, now.value))
+const demoSession = computed(() => transcriptionSessions.value.find(item => item.id === props.sessionId))
+const remote = usesHttp ? useResource(() => props.sessionId, async id => {
+  const { data: record } = await http.readSession(id)
+  const task = !record.transcriptState && record.currentTaskId ? (await http.readTask(record.currentTaskId)).data : undefined
+  return { record, task }
+}, value => !value.record.transcriptState && value.task && (value.task.status === 'QUEUED' || value.task.status === 'RUNNING') ? 1500 : undefined) : undefined
+const session = computed(() => {
+  if (!usesHttp) return demoSession.value
+  const record = remote?.value.value?.record
+  const task = remote?.value.value?.task
+  return record?.kind === 'REAL' ? { id: record.sessionId, title: record.title, createdAt: Date.parse(record.createdAt), mediaName: record.media?.fileName, duration: record.media?.durationMs == null ? undefined : record.media.durationMs / 1000, resume: record.resume?.title, job: record.job?.title, failure: task?.failure?.message } : undefined
+})
+const progress = computed(() => {
+  if (!usesHttp) return demoSession.value && transcriptionProgress(demoSession.value, now.value)
+  const value = remote?.value.value
+  if (!value) return undefined
+  const task = value.task
+  const stage: TranscriptionStage = value.record.transcriptState || task?.status === 'SUCCEEDED' ? 'complete'
+    : task?.status === 'FAILED' ? 'failed' : task?.stage === 'MERGE_TRANSCRIPT' ? 'merging'
+      : task?.status === 'RUNNING' ? 'transcribing' : 'queued'
+  return { stage, completed: task?.progress?.completed ?? 0 }
+})
+const total = computed(() => usesHttp ? remote?.value.value?.task?.progress?.total : segmentCount)
+const error = ref('')
+const busy = ref(false)
+const loading = computed(() => remote?.loading.value)
+const loadError = computed(() => remote?.error.value)
+const canRetry = computed(() => !usesHttp || remote?.value.value?.task?.failure?.retryable)
+async function retry() {
+  if (!usesHttp) { retryTranscription(props.sessionId); return }
+  const task = remote?.value.value?.task
+  if (!task || busy.value) return
+  busy.value = true
+  error.value = ''
+  try { await http.retryTask(task.taskId); await remote?.refresh() }
+  catch (cause) { error.value = errorMessage(cause, '恢复转写失败。') }
+  finally { busy.value = false }
+}
 
 const stageLabels: Record<TranscriptionStage, string> = {
   queued: '等待转写',
@@ -40,6 +79,7 @@ const percent = computed(() => {
   if (!current) return 0
   if (current.stage === 'complete') return 100
   if (current.stage === 'merging') return 95
+  if (usesHttp) return remote?.value.value?.task?.progress?.percent ?? (total.value ? Math.round(current.completed / total.value * 100) : 0)
   return Math.round(current.completed / segmentCount * 100)
 })
 
@@ -56,6 +96,7 @@ function durationLabel(duration: number) {
     <ArrowLeft aria-hidden="true" /> 返回我的面试
   </RouterLink>
 
+  <p v-if="loadError || error" role="alert">{{ loadError || error }} <ElButton link @click="remote?.refresh()">重新加载</ElButton></p>
   <template v-if="session && progress">
     <h1>{{ session.title }}</h1>
     <div class="transcription-layout">
@@ -75,13 +116,14 @@ function durationLabel(duration: number) {
           aria-label="转写进度"
         />
         <div class="progress-meta">
-          <span>已处理 {{ progress.completed }} / {{ segmentCount }} 段</span>
-          <span>模拟转写</span>
+          <span v-if="total && (!usesHttp || remote?.value.value?.task?.progress?.unit === 'SEGMENT')">已处理 {{ progress.completed }} / {{ total }} 段</span>
+          <span v-if="!usesHttp">模拟转写</span>
         </div>
         <ElButton
-          v-if="progress.stage === 'failed'"
+          v-if="progress.stage === 'failed' && canRetry"
+          :loading="busy"
           type="primary"
-          @click="retryTranscription(session.id)"
+          @click="retry"
         >
           重试转写
         </ElButton>
@@ -108,7 +150,8 @@ function durationLabel(duration: number) {
     </div>
   </template>
 
-  <h1 v-else>找不到这场面试</h1>
+  <p v-else-if="loading" role="status">正在加载转写进度…</p>
+  <h1 v-else-if="!loadError">找不到这场面试</h1>
 </template>
 
 <style scoped>

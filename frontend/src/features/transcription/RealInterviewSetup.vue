@@ -2,11 +2,13 @@
 import { DocumentAdd, Files, Headset, UploadFilled } from '@element-plus/icons-vue'
 import { ElButton, ElDialog } from 'element-plus'
 import { computed, ref, watch } from 'vue'
-import { mockProfile, mockResumes } from '../../data/demoWorkspace'
+import { workspaceProfile } from '../../data/workspace'
+import { usesHttp } from '../../data/source'
 import { inspectInterviewMedia } from './media'
 import type { RealInterviewDraft, ResumeChoice } from '../../data/interviewCommands'
 
 const open = defineModel<boolean>({ required: true })
+const props = defineProps<{ pending: boolean; submitError: string }>()
 const emit = defineEmits<{ submit: [input: RealInterviewDraft] }>()
 const mediaInput = ref<HTMLInputElement>()
 const resumeInput = ref<HTMLInputElement>()
@@ -18,12 +20,12 @@ const resumeError = ref('')
 const resume = ref<ResumeChoice>()
 const resumeLabel = computed(() => {
   const choice = resume.value
-  return choice && ('file' in choice ? choice.file.name : mockResumes.value.find(item => item.id === choice.id)?.title)
+  return choice && ('file' in choice ? choice.file.name : workspaceProfile.value.resumes.find(item => item.id === choice.id)?.title)
 })
 const job = ref('')
 const choosingResume = ref(false)
-const savedResumes = mockResumes
-const jobs = computed(() => mockProfile.value.jobs)
+const savedResumes = computed(() => workspaceProfile.value.resumes)
+const jobs = computed(() => workspaceProfile.value.jobs)
 let inspection: AbortController | undefined
 
 function cancelInspection() {
@@ -111,9 +113,9 @@ function clearMedia() {
 }
 
 function submit() {
-  if (checkingMedia.value) return
+  if (checkingMedia.value || props.pending) return
   if (!media.value) {
-    mediaError.value = '请先选择面试音视频，或使用示例录音。'
+    mediaError.value = usesHttp ? '请先选择面试音视频。' : '请先选择面试音视频，或使用示例录音。'
     return
   }
   emit('submit', {
@@ -122,13 +124,12 @@ function submit() {
     jobId: job.value || undefined,
     file: selectedMediaFile,
   })
-  open.value = false
 }
 </script>
 
 <template>
   <ElDialog
-    v-model="open"
+    v-model="open" :close-on-click-modal="!pending" :close-on-press-escape="!pending" :show-close="!pending"
     title="上传真实面试"
     width="min(94vw, 540px)"
     class="real-setup-dialog"
@@ -161,11 +162,11 @@ function submit() {
           >
             <UploadFilled aria-hidden="true" />
             <strong>{{ checkingMedia ? '正在检查音视频…' : '点击选择音频或视频' }}</strong>
-            <span>文件仅在本机检查，转写结果为示例</span>
+            <span>{{ usesHttp ? '文件先在本机检查，确认后提交转写' : '文件仅在本机检查，转写结果为示例' }}</span>
           </button>
-          <div class="sample-choice"><ElButton link type="primary" @click="useSample">使用示例录音体验</ElButton></div>
+          <div v-if="!usesHttp" class="sample-choice"><ElButton link type="primary" @click="useSample">使用示例录音体验</ElButton></div>
         </template>
-        <p v-if="mediaError" class="form-error" role="alert">{{ mediaError }}</p>
+        <p v-if="mediaError || submitError" class="form-error" role="alert">{{ mediaError || submitError }}</p>
       </section>
 
       <section aria-labelledby="resume-heading">
@@ -210,8 +211,8 @@ function submit() {
     </form>
 
     <template #footer>
-      <ElButton @click="open = false">取消</ElButton>
-      <ElButton type="primary" native-type="submit" form="real-interview-form" :disabled="checkingMedia">
+      <ElButton :disabled="pending" @click="open = false">取消</ElButton>
+      <ElButton type="primary" native-type="submit" :loading="pending" form="real-interview-form" :disabled="checkingMedia">
         开始转写
       </ElButton>
     </template>

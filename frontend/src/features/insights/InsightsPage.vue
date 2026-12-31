@@ -5,51 +5,82 @@ import 'element-plus/es/components/dialog/style/css'
 import { computed, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { interviewsData } from '../../data/interviews'
+import { usesHttp } from '../../data/source'
+import { useCreation } from '../../data/useCreation'
+import { useResource } from '../../data/useResource'
+import { http } from '../../data/workspace'
+import { dimensionLabel } from '../../data/display'
 import { filterProfile, frequentTopics, recurringIssues, topics, type InterviewSource, type Topic } from '../../data/demoWorkspace'
 import TopicCounts from './TopicCounts.vue'
 
 const route = useRoute()
 const router = useRouter()
 const period = computed(() => route.query.period === '7' || route.query.period === '90' || route.query.period === 'all' ? route.query.period : '30')
-const topic = computed<Topic | 'all'>(() => topics.find(item => item === route.query.topic) ?? 'all')
+const demoTopic = computed<Topic | 'all'>(() => topics.find(item => item === route.query.topic) ?? 'all')
+const topic = computed(() => usesHttp && typeof route.query.topic === 'string' ? route.query.topic : demoTopic.value)
 const source = computed<InterviewSource>(() => route.query.source === 'real' || route.query.source === 'mock' ? route.query.source : 'all')
-const sessions = computed(() => filterProfile(period.value === 'all' ? Infinity : Number(period.value), topic.value))
-const frequency = computed(() => frequentTopics(sessions.value, topic.value))
-const recurring = computed(() => recurringIssues(sessions.value, topic.value, source.value))
+const sessions = computed(() => filterProfile(period.value === 'all' ? Infinity : Number(period.value), demoTopic.value))
+const remoteFilter = computed(() => {
+  const query = new URLSearchParams({ answerSource: source.value.toUpperCase() })
+  if (period.value !== 'all') query.set('from', new Date(Date.now() - Number(period.value) * 86400000).toISOString())
+  if (topic.value !== 'all') query.set('topicId', topic.value)
+  return query
+})
+const remote = usesHttp ? useResource(remoteFilter, async query => {
+  const data = (await http.readInsights(query)).data
+  const plans = data.issues.length ? (await http.readTrainingPlans(query)).data.items : []
+  return { data, plans }
+}) : undefined
+const busy = computed(() => remote?.loading.value)
+const loadError = computed(() => remote?.error.value)
+const availableTopics = computed(() => usesHttp ? remote?.value.value?.data.availableTopics ?? [] : topics.map(name => ({ topicId: name, name })))
+const frequency = computed(() => usesHttp
+  ? (remote?.value.value?.data.topics ?? []).map(item => ({
+    id: item.topicId, name: item.name, count: item.realSessionCount, questionCount: item.questionCount,
+    questions: item.examples.map(example => ({ text: example.question, session: { id: example.sessionId, title: example.sessionTitle } })),
+  }))
+  : frequentTopics(sessions.value, demoTopic.value).map(item => ({ ...item, id: item.name, questionCount: item.questions.length })))
+const recurring = computed(() => usesHttp
+  ? (remote?.value.value?.data.issues ?? []).map(issue => {
+    const plan = remote?.value.value?.plans.find(item => item.problemId === issue.problemId)
+    return { id: issue.problemId, name: issue.label, topic: issue.topicName, dimension: dimensionLabel(issue.dimension),
+      count: issue.sessionCount, trend: issue.change?.label, advice: plan?.action, check: plan?.check,
+      occurrences: issue.examples.map(item => ({ evidence: item.evidenceId, session: { id: item.sessionId, title: item.sessionTitle } })),
+    }
+  })
+  : recurringIssues(sessions.value, demoTopic.value, source.value).map(item => ({ ...item, count: item.occurrences.length })))
 const several = computed(() => frequency.value.filter(item => item.count > 1))
 const once = computed(() => frequency.value.filter(item => item.count === 1))
 const profileQuery = computed(() => ({ from: 'insights', period: period.value, topic: topic.value, source: source.value }))
 
 const topicDialog = ref(false)
-const selectedTopic = ref<Topic>()
+const selectedTopic = ref<string>()
 const issueDialog = ref(false)
 const selectedIssue = ref<string>()
-const practiceError = ref('')
-const topicDetail = computed(() => frequency.value.find(item => item.name === selectedTopic.value))
+const attempt = useCreation(interviewsData.createFocusedMock, id => [id])
+const { pending: starting, error: practiceError } = attempt
+const topicDetail = computed(() => frequency.value.find(item => item.id === selectedTopic.value))
 const issueDetail = computed(() => recurring.value.find(item => item.id === selectedIssue.value))
 
 function changeFilter(key: 'period' | 'topic' | 'source', event: Event) {
   void router.replace({ query: { ...route.query, [key]: (event.target as HTMLSelectElement).value } })
 }
 
-function showTopic(name: Topic) {
-  selectedTopic.value = name
+function showTopic(id: string) {
+  selectedTopic.value = id
   topicDialog.value = true
 }
 
 function showIssue(id: string) {
+  if (selectedIssue.value !== id) attempt.reset()
   selectedIssue.value = id
-  practiceError.value = ''
   issueDialog.value = true
 }
 
-function practice() {
+async function practice() {
   if (!issueDialog.value || !issueDetail.value) return
-  const sessionId = interviewsData.createFocusedMock(issueDetail.value.id)
-  if (!sessionId) {
-    practiceError.value = '此问题暂不可练习，请刷新能力画像后重新选择。'
-    return
-  }
+  const sessionId = await attempt.submit(issueDetail.value.id)
+  if (!sessionId) return
   issueDialog.value = false
   void router.push({ name: 'simulation', params: { sessionId }, query: profileQuery.value })
 }
@@ -58,6 +89,8 @@ function practice() {
 <template>
   <section class="insight-page" aria-labelledby="insight-title">
     <h1 id="insight-title">能力画像</h1>
+    <p v-if="loadError" role="alert">{{ loadError }} <ElButton link @click="remote?.refresh()">重新加载</ElButton></p>
+    <p v-else-if="busy" role="status">正在加载能力画像…</p>
     <div class="insight-filters">
       <label>时间
         <select :value="period" aria-label="画像时间范围" @change="changeFilter('period', $event)">
@@ -70,7 +103,7 @@ function practice() {
       <label>考点
         <select :value="topic" aria-label="画像考点" @change="changeFilter('topic', $event)">
           <option value="all">全部考点</option>
-          <option v-for="item in topics" :key="item" :value="item">{{ item }}</option>
+          <option v-for="item in availableTopics" :key="item.topicId" :value="item.topicId">{{ item.name }}</option>
         </select>
       </label>
     </div>
@@ -82,18 +115,18 @@ function practice() {
         <TopicCounts v-if="several.length" :items="several" />
         <ul v-if="several.length" class="insights-list">
           <li v-for="item in several" :key="item.name">
-            <button type="button" @click="showTopic(item.name)">
+            <button type="button" @click="showTopic(item.id)">
               <strong>{{ item.name }}</strong>
-              <span>{{ item.count }} 场 · {{ item.questions.length }} 次提问 ›</span>
+              <span>{{ item.count }} 场 · {{ item.questionCount }} 次提问 ›</span>
             </button>
           </li>
         </ul>
         <h3 v-if="once.length">仅在一场问到</h3>
         <ul v-if="once.length" class="insights-list">
           <li v-for="item in once" :key="item.name">
-            <button type="button" @click="showTopic(item.name)">
+            <button type="button" @click="showTopic(item.id)">
               <strong>{{ item.name }}</strong>
-              <span>{{ item.questions.length }} 次提问 ›</span>
+              <span>{{ item.questionCount }} 次提问 ›</span>
             </button>
           </li>
         </ul>
@@ -113,7 +146,7 @@ function practice() {
           <li v-for="issue in recurring" :key="issue.id">
             <button type="button" @click="showIssue(issue.id)">
               <span><strong>{{ issue.name }}</strong><small>{{ issue.topic }} · {{ issue.dimension }}</small></span>
-              <span class="issue-meta">{{ issue.occurrences.length }} 场<span v-if="issue.trend" class="issue-trend">{{ issue.trend }}</span></span>
+              <span class="issue-meta">{{ issue.count }} 场<span v-if="issue.trend" class="issue-trend">{{ issue.trend }}</span></span>
             </button>
           </li>
         </ul>
@@ -122,7 +155,7 @@ function practice() {
 
     <ElDialog v-model="topicDialog" :title="topicDetail?.name" width="min(94vw, 560px)" destroy-on-close>
       <div v-if="topicDetail">
-        <p>涉及 {{ topicDetail.count }} 场真实面试，共 {{ topicDetail.questions.length }} 次提问。</p>
+        <p>涉及 {{ topicDetail.count }} 场真实面试，共 {{ topicDetail.questionCount }} 次提问。</p>
         <ol class="detail-list">
           <li v-for="question in topicDetail.questions.filter((item, index, all) => all.findIndex(candidate => candidate.text === item.text) === index).slice(0, 3)" :key="question.text">
             <p>{{ question.text }}</p>
@@ -134,8 +167,8 @@ function practice() {
 
     <ElDialog v-model="issueDialog" :title="issueDetail?.name" width="min(94vw, 560px)" destroy-on-close>
       <template v-if="issueDetail">
-        <p>{{ issueDetail.advice }}</p>
-        <p>练后复查时，{{ issueDetail.check }}</p>
+        <p v-if="issueDetail.advice">{{ issueDetail.advice }}</p>
+        <p v-if="issueDetail.check">练后复查时，{{ issueDetail.check }}</p>
         <ol class="detail-list">
           <li v-for="item in issueDetail.occurrences.slice(0, 2)" :key="item.session.id">
             <RouterLink :to="{ name: 'review', params: { sessionId: item.session.id }, query: { ...profileQuery, evidence: String(item.evidence) } }">
@@ -147,7 +180,7 @@ function practice() {
       <p v-else role="status">此问题已不在当前画像中，请重新选择。</p>
       <p v-if="practiceError" role="alert">{{ practiceError }}</p>
       <template v-if="issueDetail" #footer>
-        <ElButton type="primary" @click="practice">针对这个问题练习</ElButton>
+        <ElButton type="primary" :loading="starting" @click="practice">针对这个问题练习</ElButton>
       </template>
     </ElDialog>
   </section>
