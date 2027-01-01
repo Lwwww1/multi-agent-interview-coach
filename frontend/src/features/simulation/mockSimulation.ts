@@ -6,7 +6,6 @@ import type { InterviewListItem } from '../interviews/interviews'
 export interface SimulationSetup {
   resume: string
   job?: string
-  rounds: number
   topic?: string
 }
 
@@ -21,7 +20,6 @@ interface SimulationTurn {
 interface FocusedPracticeSetup {
   resume?: never
   job?: never
-  rounds: number
   topic: Topic
   practice: {
     problemId: string
@@ -35,6 +33,7 @@ interface FocusedPracticeSetup {
 type SessionSetup = (SimulationSetup & { practice?: never }) | FocusedPracticeSetup
 
 export type SimulationSession = SessionSetup & {
+  rounds: number
   id: string
   title: string
   createdAt: number
@@ -45,7 +44,7 @@ export type SimulationSession = SessionSetup & {
 }
 
 export const minimumRounds = 5
-export const defaultRounds = 10
+const formalRounds = 10
 export const minimumFollowUps = 2
 const key = mockAccountStorageKey('echo.mock-simulation.v1')
 
@@ -66,7 +65,7 @@ const savedExample: SimulationSession = {
   id: 'java-mock',
   title: 'Java 后端开发',
   resume: 'Java 后端开发简历',
-  rounds: 10,
+  rounds: formalRounds,
   topic: '项目表达',
   createdAt: Date.now(),
   turns: [
@@ -82,7 +81,7 @@ function restore(): SimulationSession[] {
   try {
     const raw = sessionStorage.getItem(key)
     const saved: unknown = raw ? JSON.parse(raw) : undefined
-    if (Array.isArray(saved)) return saved as SimulationSession[]
+    if (Array.isArray(saved)) return saved.map(session => ({ ...session, rounds: formalRounds }))
   } catch {
     // The preview can continue in memory if browser storage is unavailable.
   }
@@ -114,7 +113,7 @@ export function summarizeSimulation(session: SimulationSession) {
 }
 
 export function createSimulation(setup: SimulationSetup) {
-  if (!setup.resume.trim() || !Number.isSafeInteger(setup.rounds) || setup.rounds < minimumRounds) return
+  if (!setup.resume.trim()) return
   const area = setup.topic || setup.job
   const question = area
     ? `围绕「${area}」，请介绍你近期做过的一个项目、你的职责和实际交付。`
@@ -129,7 +128,6 @@ export function createFocusedPractice(problemId: string) {
   if (!problem) return
 
   return startSession({
-    rounds: defaultRounds,
     topic: problem.topic,
     practice: {
       problemId: problem.id,
@@ -145,6 +143,7 @@ function startSession(setup: SessionSetup, title: string, question: string) {
   const id = crypto.randomUUID()
   simulationSessions.value.unshift({
     ...setup,
+    rounds: formalRounds,
     id,
     title,
     createdAt: Date.now(),

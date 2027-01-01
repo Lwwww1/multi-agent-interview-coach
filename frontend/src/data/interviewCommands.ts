@@ -12,19 +12,16 @@ export interface RealInterviewDraft {
 export interface OrdinaryMockDraft {
   resume: ResumeChoice
   jobId?: string
-  plannedRounds: number
 }
 
 export interface MockCreationRequest {
   resumeId: string
   jobId?: string
-  plannedRounds?: number
   problemId?: never
 }
 
 export type MockCreation = MockCreationRequest | {
   problemId: string
-  plannedRounds?: number
   resumeId?: never
   jobId?: never
 }
