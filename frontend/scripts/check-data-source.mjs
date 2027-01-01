@@ -17,7 +17,7 @@ if (builds.length !== 0 && builds.length !== 2) throw new Error('Pass both build
 
 const user = { userId: 'U1', loginName: 'regression', nickname: '服务端账号' }
 const resume = { resumeId: 'CV01', title: '接口简历', text: '后端项目' }
-const progress = (state, answeredRounds) => ({ state, answeredRounds, plannedRounds: 5,
+const progress = (state, answeredRounds) => ({ state, answeredRounds, plannedRounds: 10,
   effectiveFollowUps: 0, qualified: state === 'ENDED' ? false : null, topicName: null })
 const turn = (number, question, answer = null) => ({ id: 'T' + number, roundNumber: number,
   questionType: 'MAIN', parentTurnId: null, question, hint: '先讲相关经历。', answer })
@@ -87,7 +87,7 @@ async function service(req, res, url) {
       rows.set(record.sessionId, record)
       return json(res, { sessionId: record.sessionId, progress: record.simulation.progress }, 202)
     }
-    assert.deepEqual(body, { resumeId: 'CV01', plannedRounds: 10 })
+    assert.deepEqual(body, { resumeId: 'CV01' })
     createdKeys.push(req.headers['idempotency-key'])
     if (createdKeys.length === 1) return issue(res, 503, 'UNAVAILABLE', '暂时无法创建，请重试。')
     rows.set(mock.sessionId, mock)
@@ -265,10 +265,11 @@ async function walk(source, check) {
 }
 
 try {
-  await walk('demo', async ({ visit, text, click, fill }) => {
+  await walk('demo', async ({ visit, text, click, fill, run }) => {
     await visit('/', '演示数据')
     await text('我的面试')
     await click('开始模拟')
+    assert.equal(await run(() => document.querySelector("#mock-interview-form input[type=number]") === null), true)
     await fill('#mock-resume', 'java-resume', 'change')
     await click('开始文字模拟')
     await text('已答 0 / 10 轮')
@@ -286,6 +287,7 @@ try {
     await text('接口真实面试')
     await click('开始模拟')
     await waitFor('简历选择项', () => run(() => !!document.querySelector('#mock-resume option[value="CV01"]')))
+    assert.equal(await run(() => document.querySelector("#mock-interview-form input[type=number]") === null), true)
     await fill('#mock-resume', 'CV01', 'change')
     await click('开始文字模拟')
     await text('暂时无法创建，请重试。')

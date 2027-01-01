@@ -47,13 +47,13 @@ export const interviewsData = {
     if (usesHttp) {
       const resumeId = await serverResume(attempt, input.resume)
       if (!resumeId) throw new Error('请先选择一份简历。')
-      return (await http.createMock({ resumeId, jobId: input.jobId, plannedRounds: input.plannedRounds }, attempt.key)).data.sessionId
+      return (await http.createMock({ resumeId, jobId: input.jobId }, attempt.key)).data.sessionId
     }
     const resume = resumeName(input.resume)
     const job = material('jobs', input.jobId)
     if (!resume || (input.jobId && !job)) throw new Error('所选资料已失效，请重新选择。')
-    const id = createSimulation({ resume, job, rounds: input.plannedRounds })
-    if (!id) throw new Error('请核对简历和计划轮数。')
+    const id = createSimulation({ resume, job })
+    if (!id) throw new Error('请核对所选简历。')
     return id
   },
   async createFocusedMock(problemId: string, attempt: CreationAttempt) {

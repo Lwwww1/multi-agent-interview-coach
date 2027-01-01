@@ -3,7 +3,6 @@ import { ElButton, ElDialog } from 'element-plus'
 import { computed, ref, watch } from 'vue'
 import { workspaceProfile } from '../../data/workspace'
 import { usesHttp } from '../../data/source'
-import { defaultRounds, minimumRounds } from '../../data/demoWorkspace'
 import type { OrdinaryMockDraft, ResumeChoice } from '../../data/interviewCommands'
 
 const open = defineModel<boolean>({ required: true })
@@ -13,7 +12,6 @@ const resumeInput = ref<HTMLInputElement>()
 const savedResume = ref('')
 const localResume = ref<File>()
 const job = ref('')
-const rounds = ref<number | string>(defaultRounds)
 const error = ref('')
 const resume = computed<ResumeChoice | undefined>(() => {
   if (localResume.value) return { file: localResume.value }
@@ -26,7 +24,6 @@ watch(open, visible => {
   savedResume.value = ''
   localResume.value = undefined
   job.value = ''
-  rounds.value = defaultRounds
   error.value = ''
 })
 
@@ -56,12 +53,7 @@ function start() {
     error.value = '请先选择一份简历，或上传新的简历。'
     return
   }
-  const planned = Number(rounds.value)
-  if (!Number.isSafeInteger(planned) || planned < minimumRounds) {
-    error.value = `模拟面试至少需要计划 ${minimumRounds} 轮。`
-    return
-  }
-  emit('submit', { resume: resume.value, jobId: job.value || undefined, plannedRounds: planned })
+  emit('submit', { resume: resume.value, jobId: job.value || undefined })
 }
 </script>
 
@@ -89,10 +81,7 @@ function start() {
           <option v-for="item in workspaceProfile.jobs" :key="item.id" :value="item.id">{{ item.title }}</option>
         </select>
       </div>
-      <div>
-        <label for="mock-rounds">计划轮数</label>
-        <input id="mock-rounds" v-model.number="rounds" type="number" :min="minimumRounds" step="1" />
-      </div>
+      <p>正式模拟共 10 轮，追问计入总轮数，可提前结束。</p>
       <p v-if="error || submitError" class="settings-error" role="alert">{{ error || submitError }}</p>
     </form>
     <template #footer>

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>回声 · 面试复盘与模拟训练 | 交互原型 V0.10</title>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>回声 · 面试复盘与模拟训练 | 交互原型 V0.12</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f8fc;color:#182339;font:14px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;--blue:#375bea;--ink:#182339;--sub:#68758d;--line:#e4e9f2;--light:#eff3ff}button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:500}button:hover{color:var(--blue)}button:disabled{opacity:.56;cursor:default}button:focus-visible,summary:focus-visible{outline:3px solid #97affc;outline-offset:3px}svg{flex:none;vertical-align:middle}h1,h2,h3,p{margin:0}h1{font-size:28px;letter-spacing:-.6px;line-height:1.35}h2{font-size:19px}h3{font-size:16px}small,.small{font-size:12px}.muted,small{color:var(--sub)}.row,.between,.actions,.tabs,.nav,.navs,.btn,.brand,.tag,.mini,.glyph,.top,.search,.who{display:flex;align-items:center;gap:12px}.between,.top{justify-content:space-between}.actions{gap:10px;flex-wrap:wrap}.stack{display:grid;gap:18px;min-width:0}.stack>*{min-width:0}.wrap{flex-wrap:wrap}.grow{flex:1;min-width:0}.link{color:var(--blue);font-weight:550}.btn{background:white;border:1px solid #dce2ed;min-height:40px;border-radius:9px;padding:8px 16px;font-weight:550;gap:8px;box-shadow:0 1px 2px #24305506}.btn:hover{border-color:#90a6ed;color:#2549d5;background:#f9fbff}.btn.primary{color:white;border-color:transparent;background:var(--blue);box-shadow:0 3px 7px #395dea22}.btn.primary:hover{background:#294bd4}.btn.danger{color:white;background:#c43b4d}.btn.slim{min-height:32px;padding:5px 11px;font-size:13px}.square{border-radius:8px;width:32px;height:32px;color:var(--sub)}.square:hover{background:var(--light)}.divider{border-top:1px solid var(--line)}aside{position:fixed;inset:0 auto 0 0;width:218px;display:flex;flex-direction:column;background:white;border-right:1px solid var(--line);padding:0 17px 23px;z-index:3}.brand{gap:10px;padding:26px 12px 42px;font-size:23px;letter-spacing:1px;font-weight:800}.brand span{font:600 12px 'Segoe UI';letter-spacing:1.5px;color:#7e8ca3}.navs{align-items:stretch;gap:8px;flex-direction:column}.nav{height:47px;border-radius:10px;justify-content:flex-start;color:#51617b;padding:0 16px;gap:13px;font-size:15px}.nav:hover{background:#f6f8fe}.nav.active{background:#ebf0ff;color:#3155dc;font-weight:650}.navcap{font-size:12px;color:#8994a8;margin:0 16px 13px;letter-spacing:1px}.bottom{margin-top:auto}.who{padding:20px 7px 0;margin-top:16px;gap:10px}.avatar,.glyph,.mini{flex:none;display:grid;place-items:center;border-radius:11px;width:40px;height:40px;background:#ebf1ff;color:var(--blue)}.avatar{background:#dfe7ff;border-radius:50%;font-weight:700;color:#2e50cb}.who b{font-size:14px}.main{margin-left:218px}.top{padding:0 4.2%;height:68px;background:white;border-bottom:1px solid var(--line);color:var(--sub);font-size:13px}.top .row{gap:9px}.top b{color:#384662}.chip{padding:3px 10px;border-radius:6px;color:#5f6b87;background:#f0f3f9;font-size:12px}.content{max-width:1280px;margin:auto;padding:34px 4.2% 52px}.title{margin-bottom:24px}.hero{background:linear-gradient(109deg,#e9eeff 0%,#eef2ff 41%,#dbe8ff 100%);position:relative;isolation:isolate;overflow:hidden;min-height:195px;border-radius:17px;border:1px solid #dce4ff;padding:26px 32px;display:flex;align-items:center}.hero h2{font-size:24px;letter-spacing:-.4px;margin:6px 0 4px}.hero p{color:#516486}.hero .art{position:absolute;height:100%;width:64%;right:0;bottom:0;z-index:-1}.hero .btn{margin-top:18px}.eyebrow{color:#3859cf;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}.card{background:white;border:1px solid var(--line);border-radius:16px;box-shadow:0 2px 5px #17286003;min-width:0}.pad{padding:25px}.listing{margin-top:24px;overflow:hidden}.toolbar{padding:20px 24px}.tabs{gap:4px;padding:4px;background:#f1f4f9;border-radius:9px}.tabs button{font-size:13px;padding:5px 15px;color:#5b6981;border-radius:6px}.tabs .active{background:white;box-shadow:0 1px 4px #2531581c;color:var(--blue);font-weight:600}.search{gap:7px;border:1px solid #dfe5f0;border-radius:9px;padding:0 12px;color:#77849b;height:37px}.search input{border:none;outline:none;background:none;padding:0;width:143px;border-radius:0;font-size:13px;color:var(--ink)}.search:focus-within{border-color:var(--blue)}input::placeholder,textarea::placeholder{color:#929db0}.count{font-size:13px;font-weight:400;color:#77849b;margin-left:6px}.record{display:grid;align-items:center;grid-template-columns:minmax(210px,1.6fr) minmax(130px,1fr) .87fr .74fr 94px;gap:14px;min-height:77px;padding:12px 26px;border-top:1px solid #edf0f6;color:#56657d;font-size:13px}.record.head{min-height:40px;padding-block:9px;background:#f8fafd;color:#697891;font-size:12px}.record:not(.head):hover{background:#fbfcff}.record>:last-child{justify-self:end}.record b{display:block;color:#222f47;font-size:14px;margin-bottom:2px}.record .row{min-width:0}.cut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.record .link{font-size:13px;gap:4px}.real{background:#e3f6f2;color:#148978}.tag{font-size:12px;display:inline-flex;padding:3px 10px;border-radius:25px;gap:6px;line-height:1.65;background:#e9f8f2;color:#11775d;justify-self:start;white-space:nowrap}.tag:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}.tag.live{background:#edf2ff;color:#305adc}.tag.todo{background:#fff4df;color:#a56310}.tag.end{background:#f0f2f7;color:#697891}.tag.bad,.error{background:#fff0ef;color:#b23739}.footer{padding:14px 24px;border-top:1px solid var(--line)}.num{border:1px solid #c3cefa;color:var(--blue);background:#f0f3ff}.empty{text-align:center;padding:44px 12px;color:var(--sub)}.empty h3{color:var(--ink);margin-bottom:6px}.empty .btn{margin:auto}.empty .glyph{margin:0 auto 12px}.grid{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(270px,1fr);gap:20px;align-items:start}.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.notice,.error{padding:12px 16px;border-radius:9px;font-size:13px}.notice{background:#eef3ff;color:#3653a5}.warn{background:#fff7e9;color:#895010}.hint{font-size:13px;color:var(--sub);margin-top:5px}.field{display:grid;gap:8px;font-weight:600}.field small{font-weight:400;margin-left:4px}input,textarea,select{display:block;max-width:100%;width:100%;min-width:0;border:1px solid #d9e0ed;border-radius:8px;background:white;padding:10px 12px;outline:none;font-weight:400}input:focus,textarea:focus,select:focus{border-color:#6582ff}textarea{resize:vertical;min-height:100px;line-height:1.75}select{cursor:pointer}.pre{white-space:pre-wrap;overflow-wrap:anywhere}.item,.choice{border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0;overflow-wrap:anywhere}.choice{width:100%;white-space:normal;justify-content:flex-start;text-align:left;gap:12px}.choice:hover{background:#f8faff;border-color:#a6b8fc}.choice b{display:block;color:var(--ink)}.choice small{display:block;margin-top:3px}.picked{border-color:#bbcbff;background:#f6f8ff}.drop{cursor:pointer;text-align:center;display:block;border:1.5px dashed #b8c8ef;background:#f8faff;border-radius:12px;padding:20px;color:#3c5fcd}.drop:hover{background:#eff4ff}.drop b{display:block;margin:3px 0}.modal{padding:0;width:min(540px,94vw);max-height:94dvh;border:none;border-radius:17px;color:var(--ink);box-shadow:0 24px 90px #17203938;overflow:auto}.modal::backdrop{background:#14223c62;backdrop-filter:blur(3px)}.modal .mh,.modal .mf{padding:18px 24px;background:white;position:sticky;z-index:1}.mh{top:0;border-bottom:1px solid var(--line)}.mf{bottom:0;border-top:1px solid var(--line);justify-content:flex-end}.modal .body{padding:22px 24px;gap:20px}.toast{position:fixed;bottom:32px;left:50%;transform:translateX(-50%);background:#192d4a;color:white;padding:11px 22px;border-radius:10px;z-index:10;box-shadow:0 6px 24px #07153319}.toast:empty{display:none}progress{height:8px;border:0;background:#e9edf7;border-radius:5px;overflow:hidden;width:100%;accent-color:var(--blue)}progress::-webkit-progress-bar{background:#e9edf7}progress::-webkit-progress-value{background:var(--blue);border-radius:4px}audio{width:100%}.qa{padding:17px;border-radius:12px;background:#f5f7fc;word-break:break-word}.ans{margin-left:8%;background:#eaf0ff}.qa p{margin-top:6px}.score{font-size:25px;color:#3154d8;font-weight:650}.metric{padding:14px 0;border-bottom:1px solid var(--line)}.metric:last-child{border-bottom:0}.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.stats>div{background:#f6f8ff;padding:16px;border-radius:11px}.stats span{font-size:12px;color:var(--sub)}.question{font-size:20px;line-height:1.6}.section{border-top:1px solid var(--line);padding-top:18px}.overlay{background:#fff;border-radius:16px;padding:32px}.login{max-width:450px;margin:10vh auto;padding:30px}.login .brand{padding:0 0 14px}mark{background:#ffedaf;padding:2px}.align{align-items:start}.onlymobile{display:none}.center{justify-content:center}.wraptext{overflow-wrap:anywhere;min-width:0}.seg{display:grid;grid-template-columns:108px 1fr;gap:10px;align-items:center}.seg textarea{min-height:64px}.seg select{padding:6px;font-size:13px}.seg.on{outline:3px solid #d9e4ff;border-radius:8px}.record .small{font-size:12px}details summary{cursor:pointer;font-weight:600}details[open] summary{margin-bottom:12px}
 @media(max-width:1150px){aside{width:185px;padding-inline:12px}.main{margin-left:185px}.content{padding:28px 3%}.record{grid-template-columns:1.45fr 1fr .8fr .7fr 84px;padding-inline:16px;gap:8px}.toolbar{padding:16px}.tabs button{padding-inline:10px}.hero .art{width:55%}.brand{padding-inline:6px}.nav{padding-inline:12px}.stats>div{padding:10px}.grid{grid-template-columns:1fr 265px}}
@@ -347,11 +347,11 @@ body:has(.reader) .content{padding-bottom:30px}
 <body><div id="app"></div><dialog class="modal" id="modal"></dialog><div id="toast" class="toast" role="status"></div>
 <script>
 const Rules=(()=>{
- const init=(kind,topic='')=>({kind,topic,cv:null,job:null,rounds:10,media:null})
+ const init=(kind,topic='')=>({kind,topic,cv:null,job:null,media:null})
  function validate(d){
   if(d.kind==='real')return d.media?'':'请先选择音视频文件或使用示例录音。'
-  if(!d.cv)return '模拟面试需要一份简历，请上传新简历或选择已有简历。'
-  if(!Number.isSafeInteger(+d.rounds)||+d.rounds<5)return '正式模拟至少 5 轮，请填写整数。'
+  if(d.targetIssue && (!d.practiceKey || d.cv || d.job || !insights().problems.some(g=>g.key===d.practiceKey)))return '请返回能力画像，重新选择问题。'
+  if(!d.targetIssue&&!d.cv)return '模拟面试需要一份简历，请上传新简历或选择已有简历。'
   return ''
  }
  const pair=(d,cv)=>({...d,cv})
@@ -499,7 +499,7 @@ function insights(){
 
 
 function seed(){
- records=[['mock','Java 后端开发','进行中',0,0,0],['real','电商平台 · 技术一面','待校订',1,null,0],['mock','前端开发','已完成',3,1,1],['real','后端开发 · 技术二面','已完成',5,0,0],['real','校招综合面试','已完成',9,null,null],['mock','项目经历专项训练','已完成',12,0,null],['real','实习面试录音','转写失败',18,1,1]].map(([kind,name,status,i,c,j],id)=>({id:++gen,kind,name,status,date:day(i),cv:cvlib[c]||null,job:jobs[j]||null,qa:id===1?sampleTranscript():exampleSession(id+1).slice(0,id===0?3:undefined),topic:'项目表达',rounds:id===0?10:5,sample:true}))
+ records=[['mock','Java 后端开发','进行中',0,0,0],['real','电商平台 · 技术一面','待校订',1,null,0],['mock','前端开发','已完成',3,1,1],['real','后端开发 · 技术二面','已完成',5,0,0],['real','校招综合面试','已完成',9,null,null],['mock','项目经历专项训练','已完成',12,0,null],['real','实习面试录音','转写失败',18,1,1]].map(([kind,name,status,i,c,j],id)=>({id:++gen,kind,name,status,date:day(i),cv:cvlib[c]||null,job:jobs[j]||null,qa:id===1?sampleTranscript():exampleSession(id+1).slice(0,id===0?3:undefined),topic:'项目表达',rounds:10,sample:true}))
 }
 seed()
 const get=id=>records.find(r=>r.id===id)
@@ -529,7 +529,7 @@ closeBox();page=k
  const top=['home','insight','profile'].includes(k)
  app.innerHTML=`<aside>${brand}<div class="navcap">工作空间</div><nav class="navs">${nav('home','PanelsTopLeft')}${nav('insight','ChartNoAxesCombined')}${nav('profile','UserRound')}</nav>
  <div class="bottom">${B('原型指南','guide(0)','nav','CircleHelp')}<div class="who divider"><div class="avatar">${e(user.slice(0,1))}</div><div class="grow cut"><b>${e(user)}</b><br><small>演示账号</small></div>${X('LogOut',"go('login')",'退出登录')}</div></div></aside>
- <div class="main"><header class="top"><div class="row">${top?I('Layers',17)+' 工作空间':B('我的面试',"go('home')",'','ArrowLeft')}${I('ChevronRight',15)}<b>${names[k]}</b></div><div class="row"><span class="chip">交互原型 V0.10</span>${B('演示数据','guide(0)','','Info')}</div></header><main class="content" id="main"></main></div>`
+ <div class="main"><header class="top"><div class="row">${top?I('Layers',17)+' 工作空间':B('我的面试',"go('home')",'','ArrowLeft')}${I('ChevronRight',15)}<b>${names[k]}</b></div><div class="row"><span class="chip">交互原型 V0.12</span>${B('演示数据','guide(0)','','Info')}</div></header><main class="content" id="main"></main></div>`
  ;({home,insight,profile,edit,mock,report})[k]()
  if(scroll)window.scrollTo(0,0)
 }
@@ -540,7 +540,7 @@ function login(reg=false){
 function home(){
  const a=records.find(s=>s.status==='进行中')
  put(title('我的面试',B('上传面试',"setup('real')",'btn','Upload')+B('开始模拟',"setup('mock')",'btn primary','Plus'))+
- `<section class="hero">${art()}<div class="grow"><div class="eyebrow">${I(a?'CirclePlay':'Sparkles',17)}${a?'继续上次模拟':'定向训练'}</div><h2 class="cut">${e(a?.name||'针对薄弱点，开始下一次练习')}</h2>
+ `<section class="hero">${art()}<div class="grow"><div class="eyebrow">${I(a?'CirclePlay':'Sparkles',17)}${a?(a.targetIssue?'继续针对性练习':'继续上次模拟'):'定向训练'}</div><h2 class="cut">${e(a?.name||'针对薄弱点，开始下一次练习')}</h2>
  <p>${a?`已完成 ${a.qa.length} / ${a.rounds} 轮　·　${e(a.topic||'综合训练')}`:'从复盘报告中找到适合自己的训练重点'}</p>
  ${a?B('继续面试 '+I('ArrowRight',16),`openRecord(${a.id})`,'btn primary'):B('查看能力画像',"go('insight')",'btn primary')}</div></section>
  <section class="card listing"><div class="toolbar between"><h2>面试记录<span class="count">${records.length}</span></h2><div class="actions"><div id="tabs"></div><label class="search">${I('Search',16)}<input type="search" value="${e(search)}" placeholder="搜索面试名称" oninput="search=this.value;pg=1;list()"></label></div></div><div class="record head"><span>面试名称</span><span>关联简历</span><span>面试日期</span><span>状态</span><span>操作</span></div><div id="list"></div></section><p class="onlymobile hint">离线交互原型 · 演示数据，刷新后重置</p>`)
@@ -571,7 +571,7 @@ function config(){
  ${d.cv?`<div class="item row picked" style="margin-bottom:10px">${I('FileCheck2')}<b class="grow cut">${e(d.cv.name)}</b>${B('预览','viewCV(cvlib.indexOf(draft.cv),true)','link')}</div>`:''}
  ${cvActions()}<p class="hint">${d.cv?'重新选择会替换本场简历，取消更换会保留当前选择。':r?'可直接上传音视频，无需选择简历。':'仅凭简历即可开始。每场面试需自行选择。'}</p></div>
  <label class="field">目标岗位（选填）<select onchange="draft.job=jobs[this.value]||null">${opt('','不指定岗位',!d.job)}${jobs.map((j,i)=>opt(i,j.name,d.job===j)).join('')}</select></label>
- ${r?'':`<label class="field">计划轮数<input type="number" min="5" step="1" value="${e(d.rounds)}" oninput="draft.rounds=this.value"><small>默认 10 轮，最少 5 轮，追问计入总轮数。</small></label>`}`,B('取消','closeBox()')+B(r?'开始转写':'开始模拟','createSession()','btn primary'))
+ ${r?'':`<small>正式模拟共 10 轮，追问计入总轮数，可提前结束。</small>`}`,B('取消','closeBox()')+B(r?'开始转写':'开始模拟','createSession()','btn primary'))
 }
 function pickMedia(f){if(!f)return;if(!/^(audio|video)\//.test(f.type))return error('请选择音频或视频。');draft.media={name:f.name,url:URL.createObjectURL(f)};config()}
 function chooseCV(){
@@ -608,13 +608,13 @@ function saveCV(i,use){
 function createSession(){
  const d=draft,msg=Rules.validate(d)
  if(msg)return error(msg)
- let s={...d,id:++gen,name:d.media?.name||d.job?.name||d.cv.name.replace(/简历$/,'')||'简历专项模拟',rounds:Number(d.rounds),qa:[],date:today(),status:real(d)?'转写中':'进行中'}
+ let s={...d,id:++gen,name:d.targetIssue?'针对性练习 · '+patterns[d.practiceKey].title:d.media?.name||d.job?.name||d.cv?.name.replace(/简历$/,'')||'简历专项模拟',rounds:10,qa:[],date:today(),status:real(d)?'转写中':'进行中'}
  records.unshift(s);tab='全部';search='';pg=1;draft=null
  if(real(s))transcribe(s)
  openRecord(s.id)
 }
 
-const summarize=s=>`<div class="card pad stack"><h3>场次信息</h3>${tag(s)}${[['面试类型',kind(s)],['关联简历',s.cv?.name||'未关联'],['目标岗位',s.job?.name||'未指定'],['时间',s.date],...(real(s)?[]:[['训练重点',s.topic||'综合训练'],['已答轮次',s.qa.length+' / '+s.rounds]])].map(([k,v])=>`<div><small>${k}</small><div class="wraptext">${e(v)}</div></div>`).join('')}${s.cv?B('查看本场简历','sessionCV()','btn','FileText'):''}${B('返回我的面试',"go('home')",'btn','ArrowLeft')}</div>`
+const summarize=s=>`<div class="card pad stack"><h3>场次信息</h3>${tag(s)}${[['面试类型',s.targetIssue?'针对性练习':kind(s)],...(s.targetIssue?[]:[['关联简历',s.cv?.name||'未关联'],['目标岗位',s.job?.name||'未指定']]),['时间',s.date],...(real(s)?[]:[['训练重点',s.topic||'综合训练'],['已答轮次',s.qa.length+' / '+s.rounds]])].map(([k,v])=>`<div><small>${k}</small><div class="wraptext">${e(v)}</div></div>`).join('')}${s.cv?B('查看本场简历','sessionCV()','btn','FileText'):''}${B('返回我的面试',"go('home')",'btn','ArrowLeft')}</div>`
 function sessionCV(){pop(e(current.cv.name),`<div class="pre">${e(current.cv.body)}</div>`,B('关闭','closeBox()'))}
 function refresh(s){
  if(page==='home')list()
@@ -920,6 +920,18 @@ function saveText(submit,confirmed=false){
 
 function question(s){
  const n=s.qa.length,last=s.qa.at(-1),topic=s.topic||'项目经历'
+ if(s.targetIssue){
+  const key=s.practiceKey,rule=patterns[key]
+  const prompts={
+   perf:['如何确保两次压测的负载相同？','你会如何排除网络波动造成的影响？','换一个项目，怎样用数据解释优化效果？','平均耗时下降时，怎样检查慢请求是否也减少了？','如果只能保留一项指标，你会选哪一项？','请用两句话说明测试条件和优化前后的数值。','数据不完整时，你会怎样说明结论的局限？','怎样让同事复现你的测试结果？','请向面试官总结这次优化的实际收益。'],
+   role:['这个环节中你独立做了什么决定？','怎样验证你的工作对结果的影响？','请换一个协作任务，区分你的职责与团队分工。','其中哪项工作由你负责验收？','你向其他成员交付了什么？','请举一个你主动解决分歧的例子。','你当时具体提出了什么？','这个决定给团队带来什么变化？','请用两句话总结你在项目中的贡献。'],
+   choice:['你为什么放弃另一个方案？','如果预算减半，结论会改变吗？','请以一次存储选型为例，比较两种方案。','哪项成本最影响你的决定？','你怎样验证这个判断？','如果业务量增长十倍，你会考虑哪些替代方案？','换方案会引入什么风险？','什么条件下你会考虑切换？','怎样向团队简要解释最终选择和代价？']
+  }
+  const follow=n%3!==0
+  const prior=n?last.a:s.example
+  const context=prior&&(!n||follow)?(n?'你刚才提到':'你之前提到')+'“'+prior.slice(0,36)+(prior.length>36?'…':'')+'”。':''
+  return {q:context+(n?prompts[key][n-1]:rule.ask),practiceKey:key,follow}
+ }
  if(n===0&&s.practiceKey){
   const prompts={debug:'结合一次线上故障，你是怎样一步步定位根因的？',cache:'数据库写入后如何保证缓存一致性？删除缓存失败怎么办？',other:'介绍一次你在项目中做出关键决策的经历。'}
   return {q:`根据简历中的“${s.cv.body.trim().replace(/\s+/g,' ').slice(0,24)}”，${patterns[s.practiceKey]?.ask||prompts[s.practiceKey]}`,practiceKey:s.practiceKey}
@@ -930,11 +942,11 @@ function question(s){
 }
 function mock(){
  const s=current
- if(s.status==='已结束')return put(title('模拟已结束')+`<div class="card pad stack"><h2>0 轮作答，未达标</h2><p>没有已提交的回答，本场不生成报告。</p>${B('回到我的面试',"go('home')")}</div>`)
+ if(s.status==='已结束')return put(title(s.targetIssue?'练习已结束':'模拟已结束')+`<div class="card pad stack"><h2>0 轮作答，未达标</h2><p>没有已提交的回答，本场不生成报告。</p>${B('回到我的面试',"go('home')")}</div>`)
  let q=question(s)
- put(title('文字模拟面试',B('暂时离开',"go('home')",'btn','Pause')+B('提前结束','endMock()','btn','Square'),e(s.name))+
+ put(title(s.targetIssue?'针对性练习':'文字模拟面试',B('暂时离开',"go('home')",'btn','Pause')+B('提前结束','endMock()','btn','Square'),e(s.name))+
  `<div class="grid"><div class="stack"><section class="card pad stack"><div class="between"><span class="eyebrow">${I('MessagesSquare')} 第 ${s.qa.length+1} 轮 · ${q.follow?'追问':'主问题'}</span><small>已完成 ${s.qa.length} / ${s.rounds}</small></div><progress value="${s.qa.length}" max="${s.rounds}"></progress><h2 class="question wraptext">${e(q.q)}</h2>
- <textarea id="answer" rows="7" placeholder="在此输入你的回答…" oninput="current.draft=this.value">${e(s.draft)}</textarea><div id="tip" hidden class="notice">${!s.qa.length&&patterns[s.practiceKey]?patterns[s.practiceKey].tip:'试着按背景、行动、结果来组织回答，说明你做了哪些取舍。'}</div>
+ <textarea id="answer" rows="7" placeholder="在此输入你的回答…" oninput="current.draft=this.value">${e(s.draft)}</textarea><div id="tip" hidden class="notice">${patterns[s.practiceKey]?patterns[s.practiceKey].tip:'试着按背景、行动、结果来组织回答，说明你做了哪些取舍。'}</div>
  <div class="between">${B('需要提示',"$('tip').hidden=false",'link','Lightbulb')}${B('提交回答 '+I('ArrowRight'),`answer(${s.qa.length})`,'btn primary')}</div></section>
  <details class="card pad" ${s.qa.length?'open':''}><summary>已提交的问答（${s.qa.length}）</summary><div class="stack">${s.qa.slice().reverse().map(x=>`<div class="qa">${e(x.q)}<p class="ans qa">${e(x.a)}</p></div>`).join('')||'暂无作答'}</div></details></div>${summarize(s)}</div>`)
 }
@@ -1155,8 +1167,10 @@ function portraitHelp(){
 
 
 function trainFocus(key){
- draft={...Rules.init('mock',topics[key]),practiceKey:key,targetIssue:true}
- config()
+ const g=insights().problems.find(x=>x.key===key)
+ if(!g){closeBox();toast('当前问题已更新，请重新选择');return}
+ draft={...Rules.init('mock',g.name),practiceKey:key,targetIssue:true,example:g.hits[0].text}
+ createSession()
 }
 function questionType(x){
  const t=x.question
@@ -1240,7 +1254,7 @@ function guide(i){
  ['在两场面试中各自选择同一份简历。再次新建时，检查简历和岗位是否清空。','选择已有简历',"setup('mock');chooseCV()"],
  ['不选简历直接开始模拟，会看到补选提示。可以上传新简历或选择已有简历。','试一次空提交',"setup('mock');createSession()"]
  ][i]
- pop('原型指南',`${B('体验文档式逐字稿','openRecord(records.find(s=>s.id===2).id)','btn','BookOpen')}${B('查看整场复盘报告','openRecord(4)','btn','ChartNoAxesCombined')}${B('对比能力画像布局','compareViews()','btn','Columns2')}<p>真实面试如何跳过简历，模拟面试如何复用已有简历？可直接操作，或从下方选择体验路径。</p>${tabs(routes,routes[i],'guide')}<div class="notice">${steps[0]}</div>${B(steps[1],steps[2],'btn primary')}<div class="section stack"><b>UI-002　V0.10　待确认</b><p>本机内存演示，刷新恢复初始数据。请仅使用示例文件。登录、转写、出题策略、评分和能力分析均为模拟。PDF 文本在浏览器内提取。</p>${B('体验登录与注册',"go('login')",'btn','LogIn')}</div>`)
+ pop('原型指南',`${B('体验文档式逐字稿','openRecord(records.find(s=>s.id===2).id)','btn','BookOpen')}${B('查看整场复盘报告','openRecord(4)','btn','ChartNoAxesCombined')}${B('对比能力画像布局','compareViews()','btn','Columns2')}<p>真实面试如何跳过简历，模拟面试如何复用已有简历？可直接操作，或从下方选择体验路径。</p>${tabs(routes,routes[i],'guide')}<div class="notice">${steps[0]}</div>${B(steps[1],steps[2],'btn primary')}<div class="section stack"><b>UI-002　V0.12　待确认</b><p>本机内存演示，刷新恢复初始数据。请仅使用示例文件。登录、转写、出题策略、评分和能力分析均为模拟。PDF 文本在浏览器内提取。</p>${B('体验登录与注册',"go('login')",'btn','LogIn')}</div>`)
 }
 let libPromise
 async function pdfLib(){

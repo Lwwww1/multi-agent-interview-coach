@@ -125,7 +125,7 @@ function openDetails(interview: InterviewListItem) {
 
 const resumeIdentity = (resume?: RealInterviewDraft['resume']) => resume && ('id' in resume ? resume.id : resume.file)
 const realAttempt = useCreation(interviewsData.createReal, input => [input.file, input.title, resumeIdentity(input.resume), input.jobId])
-const mockAttempt = useCreation(interviewsData.createOrdinaryMock, input => [resumeIdentity(input.resume), input.jobId, input.plannedRounds])
+const mockAttempt = useCreation(interviewsData.createOrdinaryMock, input => [resumeIdentity(input.resume), input.jobId])
 const { pending: realPending, error: realError } = realAttempt
 const { pending: mockPending, error: mockError } = mockAttempt
 watch(setupOpen, open => { if (!open) realAttempt.reset() })

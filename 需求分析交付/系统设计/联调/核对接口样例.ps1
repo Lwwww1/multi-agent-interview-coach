@@ -199,4 +199,17 @@ foreach ($expected in $multi.expected.recurringIssues) {
         throw "不足统计不符 $key"
     }
 }
+# CR-003 两个入口均不能由客户端指定轮数，即使传入的是正式值。
+$mockSchema = (@{ '$schema' = 'https://json-schema.org/draft/2020-12/schema'; '$defs' = $schemaDefs; allOf = @($schemaDefs.MockCreate) } |
+    ConvertTo-Json -Depth 90 -Compress).Replace('#/components/schemas/', '#/$defs/')
+foreach ($payload in @(@{resumeId='CV01'}, @{problemId='P-CACHE-01'})) {
+    if (!(Test-Json -Json ($payload | ConvertTo-Json -Compress) -Schema $mockSchema)) { throw '合法的模拟创建请求未通过' }
+    foreach ($count in 2,5,10) {
+        $payload.plannedRounds = $count
+        if (Test-Json -Json ($payload | ConvertTo-Json -Compress) -Schema $mockSchema -ErrorAction SilentlyContinue) {
+            throw "创建模拟时不应接受 $count 轮"
+        }
+    }
+}
+Write-Output '两种创建请求均可省略轮数，已拒绝 6 个自定义轮数样例。'
 Write-Output "核对通过 $checked 个契约样例、$($fixtures.Count) 步联调样例，创建请求号、D004 分组统计及 D006 逐项选证通过。已拦截 $($binding.invalid.Count) 种无效关联，核对 $($binding.trainingSelections.Count) 个训练选证样例。"

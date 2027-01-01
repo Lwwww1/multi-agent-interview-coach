@@ -2,7 +2,7 @@
   "openapi": "3.1.1",
   "info": {
     "title": "回声 · 面试复盘与模拟训练 API",
-    "version": "1.5.4-draft",
+    "version": "1.5.5-draft",
     "description": "IF-01 至 IF-03。涵盖创建、模拟恢复、PDF 预览、逐字稿、评审、任务、证据和画像。"
   },
   "servers": [
@@ -47,7 +47,7 @@
         ],
         "operationId": "createMockInterview",
         "summary": "创建普通模拟或针对性练习",
-        "description": "普通模拟提供本人有效的 resumeId，可选 jobId。针对性练习提供本人有效的 problemId，服务端核实历史依据并保存所选建议与证据引用，简历和岗位均为空。两种入口均可省略 plannedRounds，默认 10。正式环境最少 5 轮，2 轮由服务端开发配置单独开放。用户身份取自认证会话。按用户和 Idempotency-Key 比较规范化请求，比较内容包含创建入口和有效轮数，省略轮数等同于传 10。命中相同请求返回原场次当前进度，先于当前资料或问题的有效性检查。同号不同内容或换入口返回 409。并发同号仅创建一次，另一请求读取已保存场次后再比较。首次校验通过才登记场次、计划和首题出题状态。 首题生成使用原会话的有限时长执行。创建成功即返回场次进度，出题超时返回 GENERATION_FAILED。相同请求号重放只读取当前进度。",
+        "description": "普通模拟提供本人有效的 resumeId，可选 jobId。针对性练习提供本人有效的 problemId，服务端核实历史依据并保存所选建议与证据引用，简历和岗位均为空。两种入口均不接收轮数。正式固定 10 轮，开发测试由后端配置。用户身份取自认证会话。按用户和 Idempotency-Key 比较规范化请求，比较创建入口和资料或问题编号，不包含轮数。命中相同请求返回原场次当前进度，先于当前资料或问题的有效性检查。同号不同内容或换入口返回 409。并发同号仅创建一次，另一请求读取已保存场次后再比较。首次校验通过才登记场次、计划和首题出题状态。 首题生成使用原会话的有限时长执行。创建成功即返回场次进度，出题超时返回 GENERATION_FAILED。相同请求号重放只读取当前进度。",
         "parameters": [
           {
             "$ref": "#/components/parameters/Csrf"
@@ -65,17 +65,16 @@
               },
               "examples": {
                 "ordinary": {
-                  "summary": "用本人简历创建普通模拟，默认 10 轮",
+                  "summary": "用本人简历创建普通模拟，正式固定 10 轮",
                   "value": {
                     "resumeId": "CV01"
                   }
                 },
                 "ordinaryWithJob": {
-                  "summary": "普通模拟指定岗位和轮数",
+                  "summary": "普通模拟指定岗位",
                   "value": {
                     "resumeId": "CV01",
-                    "jobId": "J01",
-                    "plannedRounds": 5
+                    "jobId": "J01"
                   }
                 },
                 "focused": {
@@ -260,7 +259,7 @@
             }
           },
           "422": {
-            "description": "创建参数不合规、正式轮数不足，或本人问题已失效。拒绝后不登记场次或任务。",
+            "description": "创建参数不合规，或本人问题已失效。拒绝后不登记场次或任务。",
             "headers": {
               "X-Request-Id": {
                 "$ref": "#/components/headers/RequestId"
@@ -279,7 +278,7 @@
                       "title": "创建参数无效",
                       "status": 422,
                       "code": "INVALID_MOCK_INPUT",
-                      "detail": "普通模拟请提供简历编号。针对性练习请提供问题编号，可指定轮数。",
+                      "detail": "普通模拟提供简历编号和可选岗位编号。针对性练习只提供问题编号。两个入口均不接收轮数。",
                       "requestId": "req-mock-invalid",
                       "violations": []
                     }
@@ -298,23 +297,6 @@
                           "field": "/problemId",
                           "code": "PROBLEM_EXPIRED",
                           "message": "请刷新能力画像后重新选择。"
-                        }
-                      ]
-                    }
-                  },
-                  "invalidRoundCount": {
-                    "value": {
-                      "type": "about:blank",
-                      "title": "请求未通过",
-                      "status": 422,
-                      "code": "INVALID_ROUND_COUNT",
-                      "detail": "正式模拟最少需要计划 5 轮。",
-                      "requestId": "req-mock-rounds",
-                      "violations": [
-                        {
-                          "field": "/plannedRounds",
-                          "code": "MIN_ROUNDS",
-                          "message": "请输入 5 轮或更多。"
                         }
                       ]
                     }
@@ -3858,7 +3840,8 @@
           "plannedRounds": {
             "type": "integer",
             "minimum": 2,
-            "description": "正式场次至少 5 轮，开发配置下可为 2 轮"
+            "description": "后端提供的总轮数。正式固定 10 轮，开发测试至少 2 轮。",
+            "readOnly": true
           },
           "answeredRounds": {
             "type": "integer",
@@ -3911,7 +3894,9 @@
           },
           "plannedRounds": {
             "type": "integer",
-            "minimum": 2
+            "minimum": 2,
+            "readOnly": true,
+            "description": "后端提供的总轮数。正式固定 10 轮，开发测试至少 2 轮。"
           },
           "topicId": {
             "anyOf": [
@@ -4121,7 +4106,7 @@
         "properties": {
           "plan": {
             "$ref": "#/components/schemas/MockPlan",
-            "description": "本场的资料依据及轮次数。建场后即可返回，首题生成失败时仍保留。"
+            "description": "本场的资料依据及后端计算的总轮数。首题生成失败时仍可查询。"
           },
           "progress": {
             "$ref": "#/components/schemas/MockProgress"
@@ -4437,9 +4422,6 @@
                 "type": "null"
               }
             ]
-          },
-          "plannedRounds": {
-            "$ref": "#/components/schemas/PlannedRounds"
           }
         },
         "required": [
@@ -4455,21 +4437,12 @@
             "type": "string",
             "description": "本人能力画像中的反复问题编号",
             "minLength": 1
-          },
-          "plannedRounds": {
-            "$ref": "#/components/schemas/PlannedRounds"
           }
         },
         "required": [
           "problemId"
         ],
         "additionalProperties": false
-      },
-      "PlannedRounds": {
-        "type": "integer",
-        "minimum": 5,
-        "default": 10,
-        "description": "正式接口的计划轮数。2 轮只在服务端启用开发测试配置时接受。"
       },
       "AnswerWrite": {
         "type": "object",
