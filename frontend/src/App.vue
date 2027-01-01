@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { Collection, DataAnalysis, Files, InfoFilled, User } from '@element-plus/icons-vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
-import { mockProfile } from './features/interviews/mockMaterials'
+import { workspaceProfile } from './data/workspace'
+import { usesHttp } from './data/source'
 import { router } from './router'
 
 const route = useRoute()
@@ -39,8 +40,8 @@ const navigation = [
       </nav>
 
       <div class="sidebar-account">
-        <span class="account-avatar" aria-hidden="true">{{ Array.from(mockProfile.nickname)[0] }}</span>
-        <div><strong>{{ mockProfile.nickname }}</strong><span>演示账号</span></div>
+        <span class="account-avatar" aria-hidden="true">{{ Array.from(workspaceProfile.nickname)[0] }}</span>
+        <div><strong>{{ workspaceProfile.nickname }}</strong><span>{{ usesHttp ? "登录账号" : "演示账号" }}</span></div>
       </div>
     </aside>
 
@@ -52,7 +53,7 @@ const navigation = [
           <span aria-hidden="true">›</span>
           <strong>{{ route.meta.title }}</strong>
         </div>
-        <span class="demo-label"><InfoFilled aria-hidden="true" /> 演示数据</span>
+        <span class="demo-label"><InfoFilled aria-hidden="true" /> {{ usesHttp ? "服务端数据" : "演示数据" }}</span>
       </header>
       <main class="workspace-main"><RouterView /></main>
     </div>

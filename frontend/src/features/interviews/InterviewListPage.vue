@@ -6,22 +6,26 @@ import 'element-plus/es/components/button/style/css'
 import 'element-plus/es/components/dialog/style/css'
 import 'element-plus/es/components/input/style/css'
 import 'element-plus/es/components/pagination/style/css'
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import MockInterviewSetup from '../simulation/MockInterviewSetup.vue'
-import { createSimulation, simulationListItem, simulationSessions, type SimulationSetup } from '../simulation/mockSimulation'
-import { isTranscriptLocked } from '../transcript/draft'
+import { simulationListItem, simulationSessions } from '../../data/demoWorkspace'
+import { interviewListItem, interviewsData } from '../../data/interviews'
+import { useCreation } from '../../data/useCreation'
+import { useResource } from '../../data/useResource'
+import { errorMessage, usesHttp } from '../../data/source'
+import { http, refreshMaterials } from '../../data/workspace'
+import type { OrdinaryMockDraft, RealInterviewDraft } from '../../data/interviewCommands'
+import { isTranscriptLocked } from '../../data/demoWorkspace'
 import RealInterviewSetup from '../transcription/RealInterviewSetup.vue'
 import {
-  createTranscription,
   toInterviewListItem,
   transcriptionSessions,
   useTranscriptionClock,
-  type RealInterviewInput,
-} from '../transcription/mockTranscriptions'
+} from '../../data/demoWorkspace'
 import heroArt from './hero-art.svg'
 import { kindLabels, statusLabels, type InterviewKind, type InterviewListItem } from './interviews'
-import { mockInterviews } from './mockInterviews'
+import { mockInterviews } from '../../data/demoWorkspace'
 
 type InterviewFilter = 'all' | InterviewKind
 
@@ -48,7 +52,20 @@ const interviews = computed(() => [
 ].map((interview): InterviewListItem => interview.status === 'draft' && isTranscriptLocked(interview.id)
   ? { ...interview, status: 'confirmed' }
   : interview).sort((first, second) => second.date.getTime() - first.date.getTime()))
-const latestMockInterview = computed(() => interviews.value.find(interview => interview.status === 'in-progress'))
+const remoteQuery = computed(() => {
+  const query = new URLSearchParams({ page: String(page.value), pageSize: String(pageSize) })
+  if (filter.value !== 'all') query.set('kind', filter.value.toUpperCase())
+  if (search.value.trim()) query.set('search', search.value.trim())
+  return query
+})
+const remote = usesHttp ? useResource(remoteQuery, async query => (await http.listInterviews(query)).data) : undefined
+const listError = computed(() => remote?.error.value)
+const loadingList = computed(() => remote?.loading.value)
+const materialsError = ref('')
+onMounted(async () => {
+  try { await refreshMaterials() } catch (cause) { materialsError.value = errorMessage(cause, '资料加载失败。') }
+})
+const latestMockInterview = computed(() => (usesHttp ? visibleInterviews.value : interviews.value).find(interview => interview.status === 'in-progress'))
 const progress = computed(() => latestMockInterview.value?.roundProgress)
 
 const filteredInterviews = computed(() => {
@@ -58,7 +75,9 @@ const filteredInterviews = computed(() => {
     interview.title.toLocaleLowerCase().includes(keyword),
   )
 })
+const interviewCount = computed(() => usesHttp ? remote?.value.value?.total ?? 0 : filteredInterviews.value.length)
 const visibleInterviews = computed(() => {
+  if (usesHttp) return (remote?.value.value?.items ?? []).map(interviewListItem)
   const start = (page.value - 1) * pageSize
   return filteredInterviews.value.slice(start, start + pageSize)
 })
@@ -104,14 +123,28 @@ function openDetails(interview: InterviewListItem) {
   detailOpen.value = true
 }
 
-function startTranscription(input: RealInterviewInput, mediaFile?: File) {
-  const sessionId = createTranscription(input, mediaFile)
-  void router.push({ name: 'transcription', params: { sessionId } })
+const resumeIdentity = (resume?: RealInterviewDraft['resume']) => resume && ('id' in resume ? resume.id : resume.file)
+const realAttempt = useCreation(interviewsData.createReal, input => [input.file, input.title, resumeIdentity(input.resume), input.jobId])
+const mockAttempt = useCreation(interviewsData.createOrdinaryMock, input => [resumeIdentity(input.resume), input.jobId, input.plannedRounds])
+const { pending: realPending, error: realError } = realAttempt
+const { pending: mockPending, error: mockError } = mockAttempt
+watch(setupOpen, open => { if (!open) realAttempt.reset() })
+watch(simulationSetupOpen, open => { if (!open) mockAttempt.reset() })
+
+async function startTranscription(input: RealInterviewDraft) {
+  const sessionId = await realAttempt.submit(input)
+  if (sessionId) {
+    setupOpen.value = false
+    void router.push({ name: 'transcription', params: { sessionId } })
+  }
 }
 
-function startMockInterview(input: SimulationSetup) {
-  const sessionId = createSimulation(input)
-  if (sessionId) void router.push({ name: 'simulation', params: { sessionId } })
+async function startMockInterview(input: OrdinaryMockDraft) {
+  const sessionId = await mockAttempt.submit(input)
+  if (sessionId) {
+    simulationSetupOpen.value = false
+    void router.push({ name: 'simulation', params: { sessionId } })
+  }
 }
 
 function recordAction(interview: InterviewListItem) {
@@ -131,6 +164,8 @@ function clearFilters() {
   <ElConfigProvider :locale="zhCn">
     <div class="page-title">
       <h1>我的面试</h1>
+      <p v-if="listError || materialsError" role="alert">{{ listError || materialsError }} <ElButton v-if="listError" link @click="remote?.refresh()">重新加载</ElButton></p>
+      <p v-else-if="loadingList" role="status">正在加载面试记录…</p>
       <div class="page-actions" aria-label="新建面试">
         <ElButton :icon="Upload" @click="setupOpen = true">上传面试</ElButton>
         <ElButton type="primary" :icon="Plus" @click="simulationSetupOpen = true">开始模拟</ElButton>
@@ -228,20 +263,20 @@ function clearFilters() {
       </table>
 
       <footer class="records-footer">
-        <span aria-live="polite">共 {{ filteredInterviews.length }} 条记录</span>
+        <span aria-live="polite">共 {{ interviewCount }} 条记录</span>
         <ElPagination
-          v-if="filteredInterviews.length > pageSize"
+          v-if="interviewCount > pageSize"
           v-model:current-page="page"
           :page-size="pageSize"
-          :total="filteredInterviews.length"
+          :total="interviewCount"
           layout="prev, pager, next"
           aria-label="面试记录分页"
         />
       </footer>
     </section>
 
-    <RealInterviewSetup v-model="setupOpen" @submit="startTranscription" />
-    <MockInterviewSetup v-model="simulationSetupOpen" @submit="startMockInterview" />
+    <RealInterviewSetup v-model="setupOpen" :pending="realPending" :submit-error="realError" @submit="startTranscription" />
+    <MockInterviewSetup v-model="simulationSetupOpen" :pending="mockPending" :submit-error="mockError" @submit="startMockInterview" />
 
     <ElDialog v-model="detailOpen" title="场次摘要" width="min(92vw, 500px)" destroy-on-close>
       <div v-if="selectedInterview" class="interview-detail">

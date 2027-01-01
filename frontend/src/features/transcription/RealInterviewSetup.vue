@@ -2,24 +2,30 @@
 import { DocumentAdd, Files, Headset, UploadFilled } from '@element-plus/icons-vue'
 import { ElButton, ElDialog } from 'element-plus'
 import { computed, ref, watch } from 'vue'
-import { mockJobs, mockResumes } from '../interviews/mockMaterials'
+import { workspaceProfile } from '../../data/workspace'
+import { usesHttp } from '../../data/source'
 import { inspectInterviewMedia } from './media'
-import type { RealInterviewInput } from './mockTranscriptions'
+import type { RealInterviewDraft, ResumeChoice } from '../../data/interviewCommands'
 
 const open = defineModel<boolean>({ required: true })
-const emit = defineEmits<{ submit: [input: RealInterviewInput, mediaFile?: File] }>()
+const props = defineProps<{ pending: boolean; submitError: string }>()
+const emit = defineEmits<{ submit: [input: RealInterviewDraft] }>()
 const mediaInput = ref<HTMLInputElement>()
 const resumeInput = ref<HTMLInputElement>()
-const media = ref<Pick<RealInterviewInput, 'title' | 'mediaName' | 'duration'>>()
+const media = ref<Pick<RealInterviewDraft, 'title' | 'mediaName' | 'duration'>>()
 let selectedMediaFile: File | undefined
 const checkingMedia = ref(false)
 const mediaError = ref('')
 const resumeError = ref('')
-const resume = ref('')
+const resume = ref<ResumeChoice>()
+const resumeLabel = computed(() => {
+  const choice = resume.value
+  return choice && ('file' in choice ? choice.file.name : workspaceProfile.value.resumes.find(item => item.id === choice.id)?.title)
+})
 const job = ref('')
 const choosingResume = ref(false)
-const savedResumes = computed(() => mockResumes.value.map(item => item.title))
-const jobs = mockJobs
+const savedResumes = computed(() => workspaceProfile.value.resumes)
+const jobs = computed(() => workspaceProfile.value.jobs)
 let inspection: AbortController | undefined
 
 function cancelInspection() {
@@ -35,7 +41,7 @@ watch(open, (visible) => {
   selectedMediaFile = undefined
   mediaError.value = ''
   resumeError.value = ''
-  resume.value = ''
+  resume.value = undefined
   job.value = ''
   choosingResume.value = false
 })
@@ -90,34 +96,40 @@ function attachResume(event: Event) {
     return
   }
   resumeError.value = ''
-  resume.value = file.name
+  resume.value = { file }
   choosingResume.value = false
 }
 
-function useSavedResume(name: string) {
-  resume.value = name
+function useSavedResume(id: string) {
+  resume.value = { id }
   resumeError.value = ''
   choosingResume.value = false
 }
 
+function clearMedia() {
+  cancelInspection()
+  selectedMediaFile = undefined
+  media.value = undefined
+}
+
 function submit() {
-  if (checkingMedia.value) return
+  if (checkingMedia.value || props.pending) return
   if (!media.value) {
-    mediaError.value = '请先选择面试音视频，或使用示例录音。'
+    mediaError.value = usesHttp ? '请先选择面试音视频。' : '请先选择面试音视频，或使用示例录音。'
     return
   }
   emit('submit', {
     ...media.value,
-    resume: resume.value || undefined,
-    job: job.value || undefined,
-  }, selectedMediaFile)
-  open.value = false
+    resume: resume.value,
+    jobId: job.value || undefined,
+    file: selectedMediaFile,
+  })
 }
 </script>
 
 <template>
   <ElDialog
-    v-model="open"
+    v-model="open" :close-on-click-modal="!pending" :close-on-press-escape="!pending" :show-close="!pending"
     title="上传真实面试"
     width="min(94vw, 540px)"
     class="real-setup-dialog"
@@ -138,7 +150,7 @@ function submit() {
         <div v-if="media" class="file-summary">
           <Headset aria-hidden="true" />
           <span>{{ media.mediaName }}</span>
-          <ElButton link type="primary" @click="media = undefined">移除</ElButton>
+          <ElButton link type="primary" @click="clearMedia">移除</ElButton>
         </div>
         <template v-else>
           <button
@@ -150,11 +162,11 @@ function submit() {
           >
             <UploadFilled aria-hidden="true" />
             <strong>{{ checkingMedia ? '正在检查音视频…' : '点击选择音频或视频' }}</strong>
-            <span>文件仅在本机检查，转写结果为示例</span>
+            <span>{{ usesHttp ? '文件先在本机检查，确认后提交转写' : '文件仅在本机检查，转写结果为示例' }}</span>
           </button>
-          <div class="sample-choice"><ElButton link type="primary" @click="useSample">使用示例录音体验</ElButton></div>
+          <div v-if="!usesHttp" class="sample-choice"><ElButton link type="primary" @click="useSample">使用示例录音体验</ElButton></div>
         </template>
-        <p v-if="mediaError" class="form-error" role="alert">{{ mediaError }}</p>
+        <p v-if="mediaError || submitError" class="form-error" role="alert">{{ mediaError || submitError }}</p>
       </section>
 
       <section aria-labelledby="resume-heading">
@@ -169,8 +181,8 @@ function submit() {
         />
         <div v-if="resume" class="file-summary">
           <Files aria-hidden="true" />
-          <span>{{ resume }}</span>
-          <ElButton link type="primary" @click="resume = ''">清除</ElButton>
+          <span>{{ resumeLabel }}</span>
+          <ElButton link type="primary" @click="resume = undefined">清除</ElButton>
         </div>
         <div class="resume-options">
           <button type="button" @click="resumeInput?.click()">
@@ -181,8 +193,8 @@ function submit() {
           </button>
         </div>
         <ul v-if="choosingResume" class="saved-resumes">
-          <li v-for="name in savedResumes" :key="name">
-            <button type="button" @click="useSavedResume(name)">{{ name }}</button>
+          <li v-for="item in savedResumes" :key="item.id">
+            <button type="button" @click="useSavedResume(item.id)">{{ item.title }}</button>
           </li>
         </ul>
         <p v-if="choosingResume && !savedResumes.length" class="resume-empty">暂无已保存的简历，可以上传新简历或仅使用音视频。</p>
@@ -193,14 +205,14 @@ function submit() {
         <label for="real-interview-job">目标岗位 <small>选填</small></label>
         <select id="real-interview-job" v-model="job">
           <option value="">不指定岗位</option>
-          <option v-for="name in jobs" :key="name" :value="name">{{ name }}</option>
+          <option v-for="item in jobs" :key="item.id" :value="item.id">{{ item.title }}</option>
         </select>
       </div>
     </form>
 
     <template #footer>
-      <ElButton @click="open = false">取消</ElButton>
-      <ElButton type="primary" native-type="submit" form="real-interview-form" :disabled="checkingMedia">
+      <ElButton :disabled="pending" @click="open = false">取消</ElButton>
+      <ElButton type="primary" native-type="submit" :loading="pending" form="real-interview-form" :disabled="checkingMedia">
         开始转写
       </ElButton>
     </template>

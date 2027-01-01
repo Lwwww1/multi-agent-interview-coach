@@ -1,6 +1,6 @@
 import { mockAccountStorageKey } from '../auth/mockAuth'
 
-export type Speaker = 'interviewer' | 'candidate'
+export type Speaker = 'interviewer' | 'candidate' | 'unknown'
 
 export interface TranscriptLine {
   id: number
@@ -16,7 +16,7 @@ interface TranscriptDraft {
   locked: boolean
 }
 
-export const speakerLabels: Record<Speaker, string> = { interviewer: '面试官', candidate: '候选人' }
+export const speakerLabels: Record<Speaker, string> = { interviewer: '面试官', candidate: '候选人', unknown: '待确认' }
 
 const examples = [
   ['我们先聊聊你简历里的电商项目。你负责哪一部分？可以介绍一下当时遇到的性能问题吗？', '我主要负责商品详情和库存查询。最初每次打开详情页都要查三张表，平时没什么问题，但一到促销，很多人同时点开同一件商品，数据库连接很快就用完了。'],

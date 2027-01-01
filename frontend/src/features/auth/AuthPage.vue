@@ -2,13 +2,16 @@
 import { ElButton } from 'element-plus'
 import 'element-plus/es/components/button/style/css'
 import { ref } from 'vue'
-import { authenticateMock, demoPassword, useExampleAccount } from './mockAuth'
+import { demoPassword, useExampleAccount } from '../../data/demoWorkspace'
+import { signIn } from '../../data/workspace'
+import { usesHttp, errorMessage } from '../../data/source'
 import art from '../interviews/hero-art.svg'
 
 const register = ref(false)
 const name = ref('')
 const password = ref('')
 const error = ref('')
+const submitting = ref(false)
 
 function switchMode(next: boolean) {
   register.value = next
@@ -16,10 +19,19 @@ function switchMode(next: boolean) {
   error.value = ''
 }
 
-function submit() {
-  error.value = authenticateMock(name.value, password.value, register.value)
-  password.value = ''
-  if (!error.value) window.location.assign('/')
+async function submit() {
+  if (submitting.value) return
+  submitting.value = true
+  error.value = ''
+  try {
+    await signIn(name.value.trim(), password.value, register.value)
+    window.location.assign('/')
+  } catch (cause) {
+    error.value = errorMessage(cause, '登录失败，请重试。')
+  } finally {
+    password.value = ''
+    submitting.value = false
+  }
 }
 
 function enterExample() {
@@ -32,21 +44,21 @@ function enterExample() {
   <main class="auth-page">
     <section class="auth-card" aria-labelledby="auth-title">
       <div class="auth-brand"><strong>回声</strong><span>ECHO</span></div>
-      <h1 id="auth-title">{{ register ? '注册演示账号' : '登录回声' }}</h1>
+      <h1 id="auth-title">{{ register ? (usesHttp ? '注册账号' : '注册演示账号') : '登录回声' }}</h1>
       <div class="auth-switch" role="group" aria-label="登录或注册">
         <button type="button" :aria-pressed="!register" @click="switchMode(false)">登录</button>
         <button type="button" :aria-pressed="register" @click="switchMode(true)">注册</button>
       </div>
       <form class="auth-form" autocomplete="off" @submit.prevent="submit">
-        <label for="demo-account">演示账号名称</label>
-        <input id="demo-account" v-model="name" maxlength="24" autocomplete="off" required />
-        <label for="demo-password">演示口令</label>
-        <input id="demo-password" v-model="password" type="password" autocomplete="new-password" required aria-describedby="demo-hint" />
-        <small id="demo-hint">演示口令为 <code>{{ demoPassword }}</code>。请使用演示资料。</small>
+        <label for="demo-account">{{ usesHttp ? "账号名称" : "演示账号名称" }}</label>
+        <input id="demo-account" v-model="name"  :maxlength="usesHttp ? 80 : 24" autocomplete="off" required />
+        <label for="demo-password">{{ usesHttp ? "密码" : "演示口令" }}</label>
+        <input id="demo-password" v-model="password" type="password" :autocomplete="register ? 'new-password' : 'current-password'" required :aria-describedby="usesHttp ? undefined : 'demo-hint'" />
+        <small v-if="!usesHttp" id="demo-hint">演示口令为 <code>{{ demoPassword }}</code>。请使用演示资料。</small>
         <p v-if="error" class="auth-error" role="alert">{{ error }}</p>
-        <ElButton type="primary" native-type="submit">{{ register ? '创建并进入' : '进入工作空间' }}</ElButton>
+        <ElButton type="primary" native-type="submit" :loading="submitting">{{ register ? '创建并进入' : '进入工作空间' }}</ElButton>
       </form>
-      <ElButton class="example-button" @click="enterExample">使用体验账号</ElButton>
+      <ElButton v-if="!usesHttp" class="example-button" @click="enterExample">使用体验账号</ElButton>
     </section>
     <div class="auth-art" aria-hidden="true"><img :src="art" alt="" /></div>
   </main>

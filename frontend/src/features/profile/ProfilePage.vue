@@ -2,12 +2,13 @@
 import { ElButton, ElDialog } from 'element-plus'
 import 'element-plus/es/components/button/style/css'
 import 'element-plus/es/components/dialog/style/css'
-import { computed, onUnmounted, ref, watch } from 'vue'
-import { signOutMock } from '../auth/mockAuth'
-import { mockProfile, removeMaterial, saveMaterial, setNickname, type Material, type MaterialKind } from '../interviews/mockMaterials'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import type { Material, MaterialKind } from '../../data/demoWorkspace'
+import { changeNickname, deleteMaterial, http, logout, readMaterial, refreshMaterials, workspaceProfile, writeMaterial } from '../../data/workspace'
+import { errorMessage, usesHttp } from '../../data/source'
 
 const tab = ref<MaterialKind>('resumes')
-const entries = computed(() => mockProfile.value[tab.value])
+const entries = computed(() => workspaceProfile.value[tab.value])
 const modalOpen = ref(false)
 const mode = ref<'nickname' | 'edit' | 'preview' | 'delete'>('edit')
 const current = ref<Material>()
@@ -18,6 +19,12 @@ const signOutError = ref('')
 const fileInput = ref<HTMLInputElement>()
 const pdfUrl = ref('')
 const loadingFile = ref(false)
+const busy = ref(false)
+const loadError = ref('')
+let fileRequest: AbortController | undefined
+onMounted(async () => {
+  try { await refreshMaterials() } catch (cause) { loadError.value = errorMessage(cause, '资料加载失败。') }
+})
 let selection = 0
 const isResume = computed(() => tab.value === 'resumes')
 const modalTitle = computed(() => {
@@ -29,6 +36,7 @@ const modalTitle = computed(() => {
 })
 
 function clearFile() {
+  fileRequest?.abort()
   selection += 1
   if (pdfUrl.value) URL.revokeObjectURL(pdfUrl.value)
   pdfUrl.value = ''
@@ -38,13 +46,22 @@ function clearFile() {
 watch(modalOpen, open => { if (!open) clearFile() })
 onUnmounted(clearFile)
 
-function show(next: typeof mode.value, item?: Material) {
+async function show(next: typeof mode.value, item?: Material) {
+  if (busy.value) return
   mode.value = next
   current.value = item
-  title.value = next === 'nickname' ? mockProfile.value.nickname : item?.title ?? ''
+  title.value = next === 'nickname' ? workspaceProfile.value.nickname : item?.title ?? ''
   summary.value = item?.summary ?? ''
   error.value = ''
   modalOpen.value = true
+  if (item && tab.value === 'resumes' && next !== 'delete' && usesHttp) {
+    busy.value = true
+    try {
+      const stored = await readMaterial('resumes', item)
+      if (modalOpen.value && current.value?.id === item.id) summary.value = stored.summary
+    } catch (cause) { error.value = errorMessage(cause, '简历读取失败。') }
+    finally { busy.value = false }
+  }
 }
 
 async function importResume(event: Event) {
@@ -61,50 +78,49 @@ async function importResume(event: Event) {
   error.value = ''
   if (/\.pdf$/i.test(file.name)) {
     pdfUrl.value = URL.createObjectURL(file)
-    return
+    if (!usesHttp) return
   }
   const request = selection
   loadingFile.value = true
   try {
-    const text = await file.text()
+    fileRequest = new AbortController()
+    const text = /\.pdf$/i.test(file.name) ? (await http.previewPdf(file, fileRequest.signal)).data.text : await file.text()
     if (request === selection) summary.value = text
-  } catch {
-    if (request === selection) error.value = '读取文本失败。可以重新选择文件或手动录入。'
+  } catch (cause) {
+    if (request === selection) error.value = errorMessage(cause, '读取正文失败。可以手动录入。')
   } finally {
     if (request === selection) loadingFile.value = false
   }
 }
 
-function save() {
-  if (loadingFile.value) return
-  if (!title.value.trim()) {
-    error.value = mode.value === 'nickname' ? '请输入昵称。' : '请输入资料名称。'
-    return
-  }
-  if (mode.value === 'nickname') {
-    setNickname(title.value)
+async function save() {
+  if (loadingFile.value || busy.value) return
+  const value = title.value.trim()
+  if (!value) { error.value = mode.value === 'nickname' ? '请输入昵称。' : '请输入资料名称。'; return }
+  if (mode.value !== 'nickname' && !summary.value.trim()) { error.value = '请输入或导入正文。'; return }
+  busy.value = true
+  error.value = ''
+  try {
+    if (mode.value === 'nickname') await changeNickname(value)
+    else await writeMaterial(tab.value, value, summary.value, current.value?.id)
     modalOpen.value = false
-    return
-  }
-  if (!summary.value.trim()) {
-    error.value = isResume.value ? '请输入或导入简历正文。' : '请输入岗位描述。'
-    return
-  }
-  if (!saveMaterial(tab.value, { title: title.value, summary: summary.value }, current.value?.id)) {
-    error.value = '已有同名资料，请换一个名称。'
-    return
-  }
-  modalOpen.value = false
+  } catch (cause) { error.value = errorMessage(cause, '保存失败，请重试。') }
+  finally { busy.value = false }
 }
 
-function confirmRemoval() {
-  if (current.value) removeMaterial(tab.value, current.value.id)
-  modalOpen.value = false
+async function confirmRemoval() {
+  if (!current.value || busy.value) return
+  busy.value = true
+  try {
+    await deleteMaterial(tab.value, current.value.id)
+    modalOpen.value = false
+  } catch (cause) { error.value = errorMessage(cause, '删除失败。') }
+  finally { busy.value = false }
 }
 
-function signOut() {
-  if (signOutMock()) window.location.assign('/login')
-  else signOutError.value = '当前浏览器无法更新演示登录状态。'
+async function signOut() {
+  try { await logout(); window.location.assign('/login') }
+  catch (cause) { signOutError.value = errorMessage(cause, '退出失败。') }
 }
 </script>
 
@@ -113,12 +129,13 @@ function signOut() {
     <h1>个人资料</h1>
     <ElButton @click="signOut">退出登录</ElButton>
   </header>
+  <p v-if="loadError" role="alert">{{ loadError }}</p>
   <p v-if="signOutError" class="profile-error" role="alert">{{ signOutError }}</p>
   <div class="profile-grid">
     <section class="profile-panel nickname-panel">
       <div class="nickname">
-        <span aria-hidden="true" class="profile-avatar">{{ Array.from(mockProfile.nickname)[0] }}</span>
-        <h2>{{ mockProfile.nickname }}</h2>
+        <span aria-hidden="true" class="profile-avatar">{{ Array.from(workspaceProfile.nickname)[0] }}</span>
+        <h2>{{ workspaceProfile.nickname }}</h2>
       </div>
       <ElButton @click="show('nickname')">修改昵称</ElButton>
     </section>

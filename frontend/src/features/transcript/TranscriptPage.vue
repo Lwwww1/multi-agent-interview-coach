@@ -5,10 +5,15 @@ import 'element-plus/es/components/dialog/style/css'
 import 'element-plus/es/components/input/style/css'
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { mockInterviews } from '../interviews/mockInterviews'
-import { getLocalInterviewMedia, transcriptionProgress, transcriptionSessions } from '../transcription/mockTranscriptions'
+import { http } from '../../data/workspace'
+import { usesHttp, errorMessage } from '../../data/source'
+import { mediaUrl } from '../../data/httpInterviews'
+import { useResource } from '../../data/useResource'
+import { transcriptLines, transcriptWrite } from '../../data/transcriptAdapter'
+import { mockInterviews } from '../../data/demoWorkspace'
+import { getLocalInterviewMedia, transcriptionProgress, transcriptionSessions } from '../../data/demoWorkspace'
 import TranscriptAudio from './TranscriptAudio.vue'
-import { formatTimestamp, getDraft, groupLines, saveDraft, speakerLabels, validationError, type Speaker, type TranscriptLine } from './draft'
+import { formatTimestamp, getDraft, groupLines, saveDraft, speakerLabels, validationError, type Speaker, type TranscriptLine } from '../../data/demoWorkspace'
 
 const props = defineProps<{ sessionId: string }>()
 const route = useRoute()
@@ -19,9 +24,20 @@ const task = computed(() => transcriptionSessions.value.find(item => item.id ===
 const record = computed(() => mockInterviews.find(item =>
   item.id === props.sessionId && item.kind === 'real' && (item.status === 'draft' || item.status === 'complete'),
 ))
-const available = computed(() => !!record.value || !!(task.value && transcriptionProgress(task.value, Date.now()).stage === 'complete'))
-const title = computed(() => task.value?.title ?? record.value?.title)
-const file = computed(() => getLocalInterviewMedia(props.sessionId))
+const remote = usesHttp ? useResource(() => props.sessionId, async id => {
+  const [record, transcript] = await Promise.all([http.readSession(id), http.readTranscript(id)])
+  return { record: record.data, transcript: transcript.data, etag: transcript.etag }
+}) : undefined
+const remoteValue = computed(() => remote?.value.value)
+const loadError = computed(() => remote?.error.value)
+const loading = computed(() => remote?.loading.value)
+const available = computed(() => usesHttp ? !!remoteValue.value : !!record.value || !!(task.value && transcriptionProgress(task.value, Date.now()).stage === 'complete'))
+const title = computed(() => usesHttp ? remoteValue.value?.record.title : task.value?.title ?? record.value?.title)
+const file = computed(() => {
+  if (!usesHttp) return getLocalInterviewMedia(props.sessionId)
+  const media = remoteValue.value?.record.media
+  return media?.playbackAvailable ? mediaUrl(media.mediaId) : undefined
+})
 const audio = ref<InstanceType<typeof TranscriptAudio>>()
 
 const lines = shallowRef<TranscriptLine[]>([])
@@ -31,6 +47,9 @@ const locked = ref(false)
 const notice = ref('')
 const error = ref('')
 const confirming = ref(false)
+const busy = ref(false)
+const etag = ref<string | null>(null)
+const sourceTranscript = computed(() => remoteValue.value?.transcript)
 const activeLine = ref<number>()
 const editId = ref<number>()
 const editText = ref('')
@@ -50,9 +69,9 @@ const adjustedGroup = computed(() => groups.value.findIndex(group => group.some(
 const adjustedLine = computed(() => lines.value.find(line => line.id === adjustId.value))
 
 watch(() => props.sessionId, id => {
-  const draft = getDraft(id, task.value?.duration)
-  lines.value = draft.lines
-  locked.value = draft.locked || record.value?.status === 'complete'
+  const draft = usesHttp ? undefined : getDraft(id, task.value?.duration)
+  lines.value = draft?.lines ?? []
+  locked.value = draft?.locked || (!usesHttp && record.value?.status === 'complete')
   undoStack.value = []
   redoStack.value = []
   activeLine.value = undefined
@@ -68,15 +87,23 @@ watch(() => props.sessionId, id => {
   error.value = ''
 }, { immediate: true })
 
-watch([() => props.sessionId, () => route.query.line], async () => {
-  const id = Number(route.query.line)
+watch(remoteValue, value => {
+  if (!value) return
+  etag.value = value.etag
+  lines.value = transcriptLines(value.transcript)
+  locked.value = value.transcript.state === 'LOCKED'
+})
+
+watch([locked, () => route.query.line], async () => {
+  const sourceIndex = sourceTranscript.value?.segments.findIndex(segment => segment.id === route.query.line) ?? -1
+  const id = usesHttp ? sourceIndex + 1 : Number(route.query.line)
   if (!locked.value || !lines.value.some(line => line.id === id)) return
   await nextTick()
   locate(id)
 }, { immediate: true })
 
 function changeLine(id: number, changes: Partial<Pick<TranscriptLine, 'text' | 'speaker' | 'startsGroup'>>) {
-  if (locked.value) return
+  if (locked.value || busy.value) return
   undoStack.value = [...undoStack.value.slice(-49), lines.value]
   redoStack.value = []
   lines.value = lines.value.map(line => line.id === id ? { ...line, ...changes } : line)
@@ -171,7 +198,36 @@ function validate() {
   return !error.value
 }
 
-function persist(confirm: boolean) {
+async function persist(confirm: boolean) {
+  if (busy.value || locked.value) return
+  if (usesHttp) {
+    const transcript = sourceTranscript.value
+    const tag = etag.value
+    if (!transcript || !tag) { error.value = '逐字稿版本缺失，请重新加载。'; return }
+    applyEdit()
+    const id = props.sessionId
+    busy.value = true
+    error.value = ''
+    try {
+      const payload = transcriptWrite(transcript, lines.value)
+      if (confirm) {
+        await http.confirmTranscript(id, payload, tag)
+        if (id !== props.sessionId) return
+        locked.value = true
+      } else {
+        const saved = await http.saveTranscript(id, payload, tag)
+        if (id !== props.sessionId) return
+        etag.value = saved.etag
+        if (remote?.value.value) remote.value.value = { ...remote.value.value, transcript: saved.data, etag: saved.etag }
+      }
+      undoStack.value = []
+      redoStack.value = []
+      confirming.value = false
+      notice.value = confirm ? '已确认，逐字稿现在只读。' : '已保存校订'
+    } catch (cause) { if (id === props.sessionId) error.value = errorMessage(cause, '保存失败，请重试。') }
+    finally { busy.value = false }
+    return
+  }
   if (!validate()) return
   if (!saveDraft(props.sessionId, { lines: lines.value, locked: confirm })) {
     error.value = '未能保存。请检查浏览器存储，或重新打开场次。'
@@ -186,16 +242,18 @@ function persist(confirm: boolean) {
 <template>
   <div class="transcript-page">
     <RouterLink class="transcript-back" :to="{ name: 'interviews' }">‹ 返回我的面试</RouterLink>
-    <h1 v-if="!available">这场面试暂无逐字稿</h1>
+    <p v-if="loading" role="status">正在加载逐字稿…</p>
+    <p v-else-if="loadError" role="alert">{{ loadError }} <ElButton link @click="remote?.refresh()">重新加载</ElButton></p>
+    <h1 v-else-if="!available">这场面试暂无逐字稿</h1>
     <template v-else>
       <header class="transcript-header">
         <div>
           <h1>{{ title }}</h1>
-          <p>示例逐字稿 · {{ characterCount }} 字 · {{ groups.length }} 组问答<span v-if="locked"> · 已确认，只读</span></p>
+          <p>{{ usesHttp ? "逐字稿" : "示例逐字稿" }} · {{ characterCount }} 字 · {{ groups.length }} 组问答<span v-if="locked"> · 已确认，只读</span></p>
         </div>
         <div v-if="!locked" class="transcript-actions">
-          <ElButton @click="persist(false)">保存校订</ElButton>
-          <ElButton type="primary" @click="validate() && (confirming = true)">确认并评审</ElButton>
+          <ElButton :loading="busy" @click="persist(false)">保存校订</ElButton>
+          <ElButton type="primary" :disabled="busy" @click="(usesHttp || validate()) && (confirming = true)">确认并评审</ElButton>
         </div>
         <RouterLink v-else class="transcript-back" :to="{ name: 'review', params: { sessionId }, query: returnQuery }">
           {{ route.query.from === 'review' ? '返回复盘报告' : '查看复盘报告' }}
@@ -231,6 +289,7 @@ function persist(confirm: boolean) {
                   <select v-if="!locked" :value="line.speaker" :aria-label="`发言 ${line.id} 的角色`" @change="changeSpeaker(line, $event)">
                     <option value="interviewer">面试官</option>
                     <option value="candidate">候选人</option>
+                    <option v-if="usesHttp" value="unknown">待确认</option>
                   </select>
                   <span v-else>{{ speakerLabels[line.speaker] }}</span>
                 </span>
@@ -274,7 +333,7 @@ function persist(confirm: boolean) {
         <p v-if="error" role="alert">{{ error }}</p>
         <template #footer>
           <ElButton @click="confirming = false">继续校订</ElButton>
-          <ElButton type="primary" @click="persist(true)">确认提交</ElButton>
+          <ElButton type="primary" :loading="busy" @click="persist(true)">确认提交</ElButton>
         </template>
       </ElDialog>
     </template>
